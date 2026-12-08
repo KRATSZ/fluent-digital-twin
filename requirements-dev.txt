@@ -1,0 +1,6 @@
+# 只有跑「浏览器断言 / 截图 / 视频」这类开发期任务时才需要。
+# 装完还要装一次浏览器内核：  python -m playwright install msedge
+-r requirements.txt
+
+playwright>=1.40     # tools/test_viewer.py、tools/test_user_url.py、out/_video/make*.py
+lxml>=5.0            # servers/fluent-mcp/tools_axis_*.py（仅逆向探针用）

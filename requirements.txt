@@ -1,0 +1,9 @@
+# 运行本仓库的运行时依赖（Python 3.10+，开发实测 3.11.9）
+#
+# 说明：这个仓库是一组「脚本 + 一个 MCP server + 一个单文件查看器」，不是可安装的
+# Python 包（`servers/fluent-mcp` 目录名带连字符，无法作为包名），所以不提供
+# pyproject.toml / setup.py，依赖一律用 requirements 管理。
+
+numpy>=1.26          # 网格解码、包围盒、运动学、液面二分求解
+Pillow>=10.0         # 截图裁剪与对比（tools/make_views.py 等）
+mujoco>=3.1,<5       # 碰撞门禁 tools/check_mujoco.py（只做 mj_forward 接触检测，不做动力学）

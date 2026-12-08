@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "note": "自然语言模板库：每条 = 一句可读的中文 + 占位符；渲染后用 core/nl.py 解析成 IR 再展开。默认参数指向本机台面上真实存在的实例（out/wt_full.json）。",
+  "templates": [
+    {
+      "id": "transfer",
+      "name": "单次转移",
+      "text": "从 {src} 取 {vol} µL 到 {dst} 的 {wells}，{channels} 通道，每次换枪头",
+      "params": {"src": "QC_96 Well Flat", "dst": "QC_96 Well Flat_2", "vol": 100, "wells": "A1:H1", "channels": 8},
+      "expect": "transfer",
+      "说明": "最基础的一吸一排；{channels}=8 时由 LiHa 执行，=96 时由 MCA96 执行"
+    },
+    {
+      "id": "serial_dilution",
+      "name": "梯度稀释",
+      "text": "源板每孔 {init} µL，梯度稀释 {levels} 级，每次 {vol} µL：{chain}",
+      "params": {"init": 300, "levels": 3, "vol": 80, "chain": "QC_96 Well Flat -> QC_96 Well Flat_2 -> QC_Test Plate 450G"},
+      "expect": "dilution_series",
+      "说明": "chain 用 -> 连接，至少两站；每站都按 wells 的列范围做"
+    },
+    {
+      "id": "dispense_series",
+      "name": "分装（一吸多排）",
+      "text": "源板每孔 {init} µL，分装 {vol} µL 从 {src} -> {targets} 的 {wells}",
+      "params": {"init": 300, "vol": 40, "src": "QC_96 Well Flat", "targets": "QC_96 Well Flat_2 -> QC_Reference Plate", "wells": "A1:H1"},
+      "expect": "dispense_series",
+      "说明": "一次吸、多处排；目标用 -> 连接"
+    },
+    {
+      "id": "mix_then_transfer",
+      "name": "混匀后转移",
+      "text": "源板每孔 {init} µL，混匀 {src} 的 {wells} {cycles} 次，每次 {vol} µL，然后从 {src} 取 {vol} µL 到 {dst} 的 {wells}",
+      "params": {"init": 250, "src": "QC_96 Well Flat", "dst": "QC_96 Well Flat_2", "wells": "A1:H1", "cycles": 5, "vol": 100},
+      "expect": "mix",
+      "说明": "两句组合；混匀写不进 .gwl（Script 级），但会出现在动画里"
+    },
+    {
+      "id": "wash_then_transfer",
+      "name": "洗针后转移",
+      "text": "洗针 {cycles} 次，然后从 {src} 取 {vol} µL 到 {dst} 的 {wells}",
+      "params": {"cycles": 3, "src": "QC_96 Well Flat", "dst": "QC_96 Well Flat_2", "vol": 50, "wells": "A1:H1"},
+      "expect": "wash",
+      "说明": "洗针同样只进动画，不进 .gwl"
+    },
+    {
+      "id": "move_plate",
+      "name": "搬板",
+      "text": "把 {src} 搬到 {dst}",
+      "params": {"src": "QC_96 Well Flat", "dst": "QC_96 Well Flat_2"},
+      "expect": "move",
+      "说明": "夹爪动作；耗材会平移，夹爪同步跟走（开合已画，真父子挂载未画）"
+    },
+    {
+      "id": "whole_plate_transfer",
+      "name": "整板转移",
+      "text": "源板每孔 {init} µL，从 {src} 取 {vol} µL 到 {dst} 的 {wells}，{channels} 通道",
+      "params": {"init": 100, "src": "QC_96 Well Flat", "dst": "QC_96 Well Flat_2", "vol": 20, "wells": "A1:H12", "channels": 8},
+      "expect": "transfer",
+      "说明": "A1:H12 = 96 孔全板；8 通道下应分列执行（展开策略待改，见 docs/09 §五）"
+    },
+    {
+      "id": "pool_well_offset",
+      "name": "汇总（孔位偏移 + 不等体积）",
+      "text": "把 {src}、{src2} 各取 {vols} µL 汇总到 {dst} 的 {start} 起，{channels} 通道，每次换枪头",
+      "params": {
+        "src": "QC_96 Well Flat",
+        "src2": "QC_Test Plate 450G",
+        "vols": "5,10",
+        "dst": "QC_96 Well Flat_2",
+        "start": "A1",
+        "channels": 8
+      },
+      "expect": "transfer",
+      "说明": "语义来自 pyTecanFluent/Pool.py 的 add_dest + pool_samples：目标孔从 dest 起点逐孔偏移（cur_pos += 1，超过孔数换下一块板），每个源的体积可以不同（Pool.py 按 df 的 volume 列逐行取）。本机侧表现：两个源各自一吸一排，目标孔是 A1、B1（沿列偏移），体积 5 / 10 µL 不同。"
+    },
+    {
+      "id": "dilute_prefilled",
+      "name": "梯度稀释（目标孔预加稀释液）",
+      "text": "目标板每孔 {prefill} µL，梯度稀释 {levels} 级，每次 {vol} µL：{chain}",
+      "params": {
+        "prefill": 60,
+        "levels": 3,
+        "vol": 40,
+        "chain": "QC_96 Well Flat -> QC_96 Well Flat_2 -> QC_Test Plate 450G"
+      },
+      "expect": "dilution_series",
+      "说明": "语义来自 pyTecanFluent/Dilute.py：先给目标孔加稀释液（pip_dilutant），再做样本梯度转移（pip_samples）。目标孔预加量走「目标板每孔 X µL」这一句，会进 validate 的容量校验和 IR 的 meta.initial_volume_ul。注意 levels 只是标注，实际站数由 chain 的分站数决定（3 站 = 2 次转移）。"
+    }
+  ]
+}

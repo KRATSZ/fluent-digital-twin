@@ -1,0 +1,111 @@
+{
+  "commit": {
+    "date": "2024-04-18T15:13:02Z",
+    "message": "added info message about the size of the parsed table",
+    "sha": "2760b798b1e1666334835dc20600d6d395e1da6f",
+    "url": "https://github.com/leylabmpi/pyTecanFluent/commit/2760b798b1e1666334835dc20600d6d395e1da6f"
+  },
+  "fetched_by": "tools/fetch_vendor_refs.py",
+  "files": {
+    "LICENSE.txt": {
+      "bytes": 1074,
+      "mirror": "raw",
+      "sha256": "380e32d37a41a4306b77c2e62573d7e51bd206159afa09b2cc4f107a4adaf2d5",
+      "upstream": "LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/LICENSE.txt"
+    },
+    "database/labware.json": {
+      "bytes": 4679,
+      "mirror": "raw",
+      "sha256": "bca1980107e1c2ec3be8f18008d7b90357138be95d9164be47161857597df191",
+      "upstream": "pyTecanFluent/database/labware.json",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/pyTecanFluent/database/labware.json"
+    },
+    "database/liquid_class.json": {
+      "bytes": 1373,
+      "mirror": "raw",
+      "sha256": "451155a4b4336dbe4331d957634990eb6ef958e511d4ab730302f25c640bf652",
+      "upstream": "pyTecanFluent/database/liquid_class.json",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/pyTecanFluent/database/liquid_class.json"
+    },
+    "database/target_position.json": {
+      "bytes": 661,
+      "mirror": "raw",
+      "sha256": "98e649c8941918cbb32fda1548bb8929045b7e5fb267fcacb1794b72a4169c23",
+      "upstream": "pyTecanFluent/database/target_position.json",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/pyTecanFluent/database/target_position.json"
+    },
+    "database/tip_type.json": {
+      "bytes": 863,
+      "mirror": "raw",
+      "sha256": "927f27dd8fd02b1e48e02421f45b6c53ef4a9df8fa588eed55c09c0dd3b000cd",
+      "upstream": "pyTecanFluent/database/tip_type.json",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/pyTecanFluent/database/tip_type.json"
+    },
+    "samples/TECAN_dilute.gwl": {
+      "bytes": 14894,
+      "mirror": "raw",
+      "sha256": "9178d9865750231f705d10b0a0e158ff263a336396767fbcf43a28ebc924e604",
+      "upstream": "tests/data/TECAN_dilute.gwl",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/tests/data/TECAN_dilute.gwl"
+    },
+    "samples/basic_96well.gwl": {
+      "bytes": 16455,
+      "mirror": "raw",
+      "sha256": "40415ca6b29bc877013d2c5989c1cb55a0c4753e17d7873605839c70b1ca1833",
+      "upstream": "tests/data/basic_96well.gwl",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/tests/data/basic_96well.gwl"
+    },
+    "samples/basic_96well_win.gwl": {
+      "bytes": 16918,
+      "mirror": "raw",
+      "sha256": "e07e81290a32d50487ed7a7bcdfad1f58d025134c387ec3d3bad94a7e6391273",
+      "upstream": "tests/data/basic_96well_win.gwl",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/tests/data/basic_96well_win.gwl"
+    },
+    "samples/multi_dispense.gwl": {
+      "bytes": 96,
+      "mirror": "raw",
+      "sha256": "ef419068612cdf5500e44c813ee327e25733c33ab8ad4a71c3d9107e91834508",
+      "upstream": "tests/data/multi_dispense.gwl",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/tests/data/multi_dispense.gwl"
+    },
+    "samples/reagent_dispense.gwl": {
+      "bytes": 74,
+      "mirror": "raw",
+      "sha256": "2fb32087f749cd1a50ceb83362b4b53d9538ad28f74237bb359f736f73c195e9",
+      "upstream": "tests/data/reagent_dispense.gwl",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/tests/data/reagent_dispense.gwl"
+    },
+    "source/Dilute.py": {
+      "bytes": 19766,
+      "mirror": "raw",
+      "sha256": "eef3e9c125604ad0695713220291b80baf9e087421428c1bf923bf9d82d1f434",
+      "upstream": "pyTecanFluent/Dilute.py",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/pyTecanFluent/Dilute.py"
+    },
+    "source/Fluent.py": {
+      "bytes": 19039,
+      "mirror": "raw",
+      "sha256": "0c3305cda33a1c3a43b1090070b973e1f7e94e1df73c97655ee82f7fbf33b039",
+      "upstream": "pyTecanFluent/Fluent.py",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/pyTecanFluent/Fluent.py"
+    },
+    "source/Labware.py": {
+      "bytes": 27301,
+      "mirror": "raw",
+      "sha256": "fd54d73691afd72387da573ab213ac3c477a0eaf9bb2b9049a7967ec3ed8ba81",
+      "upstream": "pyTecanFluent/Labware.py",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/pyTecanFluent/Labware.py"
+    },
+    "source/Pool.py": {
+      "bytes": 18814,
+      "mirror": "raw",
+      "sha256": "064aea3f1638ff0919a14a75bd19053c20ea3eb7e42a573c3ea0be38297579bb",
+      "upstream": "pyTecanFluent/Pool.py",
+      "url": "https://raw.githubusercontent.com/leylabmpi/pyTecanFluent/2760b798b1e1666334835dc20600d6d395e1da6f/pyTecanFluent/Pool.py"
+    }
+  },
+  "license": "MIT",
+  "repo": "leylabmpi/pyTecanFluent"
+}

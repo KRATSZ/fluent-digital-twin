@@ -1,0 +1,246 @@
+{
+  "schema_version": 1,
+  "name": "4-step serial dilution",
+  "description": "从 StockA 起，依次 1:1 稀释到 AssayA",
+  "labware": [
+    {
+      "label": "TipRack1[001]",
+      "type": "FCA, 1000ul",
+      "slot": 1,
+      "rotation": 0,
+      "has_lid": false
+    },
+    {
+      "label": "StockA[001]",
+      "type": "96 Deep Well 2ml",
+      "slot": 2,
+      "rotation": 0,
+      "has_lid": false
+    },
+    {
+      "label": "DestA[001]",
+      "type": "96 Well Flat",
+      "slot": 3,
+      "rotation": 0,
+      "has_lid": false
+    },
+    {
+      "label": "DestB[001]",
+      "type": "96 Well Flat",
+      "slot": 4,
+      "rotation": 0,
+      "has_lid": false
+    },
+    {
+      "label": "DestC[001]",
+      "type": "96 Well Flat",
+      "slot": 5,
+      "rotation": 0,
+      "has_lid": false
+    },
+    {
+      "label": "AssayA[001]",
+      "type": "96 Well Flat",
+      "slot": 6,
+      "rotation": 0,
+      "has_lid": false
+    },
+    {
+      "label": "TroughA[001]",
+      "type": "300ml SBS",
+      "slot": 7,
+      "rotation": 0,
+      "has_lid": false
+    },
+    {
+      "label": "Waste[001]",
+      "type": "FCA Thru Deck Waste Chute",
+      "slot": 8,
+      "rotation": 0,
+      "has_lid": false
+    }
+  ],
+  "steps": [
+    {
+      "op": "get_tips",
+      "labware": "TipRack1[001]",
+      "channels": 8
+    },
+    {
+      "op": "aspirate",
+      "labware": "StockA[001]",
+      "wells": "A1:H1",
+      "volume_ul": 100.0,
+      "channels": 8,
+      "tip_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "op": "dispense",
+      "labware": "DestA[001]",
+      "wells": "A1:H1",
+      "volume_ul": 100.0,
+      "channels": 8,
+      "tip_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "op": "drop_tips",
+      "labware": "Waste[001]"
+    },
+    {
+      "op": "get_tips",
+      "labware": "TipRack1[001]",
+      "channels": 8
+    },
+    {
+      "op": "aspirate",
+      "labware": "DestA[001]",
+      "wells": "A1:H1",
+      "volume_ul": 100.0,
+      "channels": 8,
+      "tip_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "op": "dispense",
+      "labware": "DestB[001]",
+      "wells": "A1:H1",
+      "volume_ul": 100.0,
+      "channels": 8,
+      "tip_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "op": "drop_tips",
+      "labware": "Waste[001]"
+    },
+    {
+      "op": "get_tips",
+      "labware": "TipRack1[001]",
+      "channels": 8
+    },
+    {
+      "op": "aspirate",
+      "labware": "DestB[001]",
+      "wells": "A1:H1",
+      "volume_ul": 100.0,
+      "channels": 8,
+      "tip_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "op": "dispense",
+      "labware": "DestC[001]",
+      "wells": "A1:H1",
+      "volume_ul": 100.0,
+      "channels": 8,
+      "tip_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "op": "drop_tips",
+      "labware": "Waste[001]"
+    },
+    {
+      "op": "get_tips",
+      "labware": "TipRack1[001]",
+      "channels": 8
+    },
+    {
+      "op": "aspirate",
+      "labware": "DestC[001]",
+      "wells": "A1:H1",
+      "volume_ul": 100.0,
+      "channels": 8,
+      "tip_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "op": "dispense",
+      "labware": "AssayA[001]",
+      "wells": "A1:H1",
+      "volume_ul": 100.0,
+      "channels": 8,
+      "tip_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "op": "drop_tips",
+      "labware": "Waste[001]"
+    }
+  ],
+  "meta": {
+    "initial_volume_ul": {
+      "StockA[001]": 1500,
+      "DestA[001]": 0,
+      "DestB[001]": 0,
+      "DestC[001]": 0,
+      "AssayA[001]": 0
+    }
+  }
+}

@@ -1,0 +1,731 @@
+{
+  "version": 2,
+  "note": "原厂名 -> 本机台面名 映射表。由 tools/vendor_map.py emit 生成，不要手改；改了会被 tools/test_vendor_map.py 的漂移检查抓出来。",
+  "source": {
+    "vendor_labware": "tests/fixtures/vendor_refs/database/labware.json",
+    "deck": "out/wt_full.json",
+    "tube_capacity": "templates/tube_capacity.json（由网格几何算出）",
+    "anchors": "core/vendor_map.py::ANCHORS"
+  },
+  "arm_context": {
+    "given": null,
+    "rule": {
+      "liha": [
+        "Labware.FCA DiTi"
+      ],
+      "mca96": [
+        "Labware.MCA96 DiTi"
+      ]
+    },
+    "hint": "只看工作单无法判断是哪条臂（.gwl 里没有臂字段）；给 --arm liha 或 --arm mca96 可以定下来"
+  },
+  "anchors": {
+    "Nest7mm_Pos": {
+      "groups": [
+        "Carrier.Nest",
+        "Labware.FCA DiTi",
+        "Labware.MCA96 DiTi"
+      ],
+      "hints": [
+        "diti",
+        "7mm"
+      ],
+      "note": "7mm 巢位：96 孔板/深孔板与 DiTi 枪头盒都落在这类巢位上"
+    },
+    "Nest61mm_Pos": {
+      "groups": [
+        "Carrier.Nest",
+        "Labware.Microplate"
+      ],
+      "hints": [
+        "61mm"
+      ],
+      "note": "61mm 巢位：PCR 板 / 深孔板"
+    },
+    "Trough_100ml_3": {
+      "groups": [
+        "Labware.Trough"
+      ],
+      "hints": [
+        "100ml",
+        "25ml",
+        "300ml",
+        "60ml",
+        "wxs205"
+      ],
+      "note": "100ml 试剂槽位（本机对应 QC_100ml / QC_25ml / QC_300ml SBS 一类）"
+    },
+    "Trough_100ml_Wash_1": {
+      "groups": [
+        "Carrier.Nest",
+        "Labware.Trough",
+        "Labware.Wash and Waste"
+      ],
+      "hints": [
+        "wash station trough nest",
+        "25ml",
+        "100ml",
+        "wash"
+      ],
+      "note": "洗站槽位：本机上是一整个 Wash Station Trough Nest"
+    },
+    "eppendorf": {
+      "groups": [
+        "Labware.Tube"
+      ],
+      "hints": [
+        "eppendorf",
+        "g16x100mm"
+      ],
+      "note": "单管位（1.5ml / 2ml Eppendorf）"
+    },
+    "eppendorf_5ml": {
+      "groups": [
+        "Labware.Tube"
+      ],
+      "hints": [
+        "eppendorf",
+        "5ml"
+      ],
+      "note": "单管位（5ml）"
+    },
+    "Falcon10_Pos_1": {
+      "groups": [
+        "Labware.Tube"
+      ],
+      "hints": [
+        "falcon",
+        "10ml"
+      ],
+      "note": "Falcon 10ml 管位"
+    }
+  },
+  "sample_only": {
+    "96 Well": {
+      "category": "plate",
+      "wells": 96,
+      "max_volume": 300,
+      "local": "QC_96 Well Flat",
+      "evidence": "推测",
+      "note": "上游测试台面里的 96 孔平底板；本机同类只有 QC_96 Well Flat"
+    },
+    "96 Well Skirted PCR": {
+      "category": "plate",
+      "wells": 96,
+      "max_volume": 200,
+      "local": "QC_96 Well Flat",
+      "evidence": "推测",
+      "note": "半裙边 PCR 板；本机没有 PCR 裙边板型，只有平底板"
+    },
+    "384 Well": {
+      "category": "plate",
+      "wells": 384,
+      "max_volume": 40,
+      "local": null,
+      "evidence": "实测",
+      "note": "本机台面上没有任何 384 孔耗材/适配器"
+    },
+    "micro15": {
+      "category": "tube",
+      "wells": 1,
+      "max_volume": 1500,
+      "local": null,
+      "evidence": "推测",
+      "note": "上游测试台面的 15ml 管架；本机只有 1x16 16x100mm 管架，口径对不上"
+    }
+  },
+  "stats": {
+    "total": 28,
+    "mapped": 24,
+    "ambiguous": 2,
+    "gap": 2
+  },
+  "by_arm": {
+    "liha": {
+      "mapped": 22,
+      "ambiguous": 0,
+      "gap": 6,
+      "tip_entries": {
+        "FCA, 1000ul Filtered SBS": "gap",
+        "FCA, 1000ul SBS": "gap",
+        "FCA, 10ul Filtered SBS High": "mapped",
+        "FCA, 10ul SBS High": "mapped",
+        "FCA, 200ul Filtered SBS High": "mapped",
+        "FCA, 200ul SBS High": "mapped",
+        "FCA, 50ul Filtered SBS High": "gap",
+        "FCA, 50ul SBS High": "gap"
+      }
+    },
+    "mca96": {
+      "mapped": 24,
+      "ambiguous": 0,
+      "gap": 4,
+      "tip_entries": {
+        "FCA, 1000ul Filtered SBS": "mapped",
+        "FCA, 1000ul SBS": "mapped",
+        "FCA, 10ul Filtered SBS High": "gap",
+        "FCA, 10ul SBS High": "gap",
+        "FCA, 200ul Filtered SBS High": "mapped",
+        "FCA, 200ul SBS High": "mapped",
+        "FCA, 50ul Filtered SBS High": "mapped",
+        "FCA, 50ul SBS High": "mapped"
+      }
+    }
+  },
+  "entries": [
+    {
+      "vendor": "1.5ml Eppendorf",
+      "category": "tube",
+      "wells": 1,
+      "max_volume": 1200,
+      "target_location": [
+        "eppendorf"
+      ],
+      "local": [
+        "G16x100mm[001]",
+        "G16x100mm[002]",
+        "G16x100mm[003]",
+        "G16x100mm[004]",
+        "G16x100mm[005]",
+        "G16x100mm[006]",
+        "G16x100mm[007]",
+        "G16x100mm[008]"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "1.5ml Eppendorf waste",
+      "category": "tube",
+      "wells": 1,
+      "max_volume": 1200,
+      "target_location": [
+        "eppendorf"
+      ],
+      "local": [
+        "G16x100mm[001]",
+        "G16x100mm[002]",
+        "G16x100mm[003]",
+        "G16x100mm[004]",
+        "G16x100mm[005]",
+        "G16x100mm[006]",
+        "G16x100mm[007]",
+        "G16x100mm[008]"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "100ml_1",
+      "category": "trough",
+      "wells": 1,
+      "max_volume": 100000,
+      "target_location": [
+        "Trough_100ml_3"
+      ],
+      "local": [
+        "QC_100ml"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "100ml_1 waste",
+      "category": "trough",
+      "wells": 1,
+      "max_volume": 100000,
+      "target_location": [
+        "Trough_100ml_3"
+      ],
+      "local": [
+        "QC_100ml"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "10ml Falcon",
+      "category": "tube",
+      "wells": 1,
+      "max_volume": 10000,
+      "target_location": [
+        "Falcon10_Pos_1"
+      ],
+      "local": [
+        "G16x100mm[001]",
+        "G16x100mm[002]",
+        "G16x100mm[003]",
+        "G16x100mm[004]",
+        "G16x100mm[005]",
+        "G16x100mm[006]",
+        "G16x100mm[007]",
+        "G16x100mm[008]"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "25ml_1",
+      "category": "trough",
+      "wells": 1,
+      "max_volume": 25000,
+      "target_location": [
+        "Trough_100ml_3"
+      ],
+      "local": [
+        "QC_25ml"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "25ml_1 waste",
+      "category": "trough",
+      "wells": 1,
+      "max_volume": 25000,
+      "target_location": [
+        "Trough_100ml_3"
+      ],
+      "local": [
+        "QC_25ml"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "2ml Eppendorf",
+      "category": "tube",
+      "wells": 1,
+      "max_volume": 1800,
+      "target_location": [
+        "eppendorf"
+      ],
+      "local": [
+        "G16x100mm[001]",
+        "G16x100mm[002]",
+        "G16x100mm[003]",
+        "G16x100mm[004]",
+        "G16x100mm[005]",
+        "G16x100mm[006]",
+        "G16x100mm[007]",
+        "G16x100mm[008]"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "2ml Eppendorf waste",
+      "category": "tube",
+      "wells": 1,
+      "max_volume": 1800,
+      "target_location": [
+        "eppendorf"
+      ],
+      "local": [
+        "G16x100mm[001]",
+        "G16x100mm[002]",
+        "G16x100mm[003]",
+        "G16x100mm[004]",
+        "G16x100mm[005]",
+        "G16x100mm[006]",
+        "G16x100mm[007]",
+        "G16x100mm[008]"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "384 Well Biorad PCR",
+      "category": "plate",
+      "wells": 384,
+      "max_volume": 40,
+      "target_location": [
+        "Nest61mm_Pos"
+      ],
+      "local": [],
+      "status": "gap",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": "本机没有 384 孔板"
+    },
+    {
+      "vendor": "5ml Eppendorf waste",
+      "category": "tube",
+      "wells": 1,
+      "max_volume": 4800,
+      "target_location": [
+        "eppendorf_5ml"
+      ],
+      "local": [
+        "G16x100mm[001]",
+        "G16x100mm[002]",
+        "G16x100mm[003]",
+        "G16x100mm[004]",
+        "G16x100mm[005]",
+        "G16x100mm[006]",
+        "G16x100mm[007]",
+        "G16x100mm[008]"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "96 Well Axygen semi skirted and adapter",
+      "category": "plate",
+      "wells": 96,
+      "max_volume": 200,
+      "target_location": [
+        "Nest61mm_Pos"
+      ],
+      "local": [
+        "QC_96 Well Flat",
+        "QC_96 Well Flat_2"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "96 Well Eppendorf TwinTec PCR",
+      "category": "plate",
+      "wells": 96,
+      "max_volume": 200,
+      "target_location": [
+        "Nest61mm_Pos"
+      ],
+      "local": [
+        "QC_96 Well Flat",
+        "QC_96 Well Flat_2"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "Alpaqua Magnum 96 Well and 96 Well Eppendorf TwinTec PCR",
+      "category": "plate",
+      "wells": 96,
+      "max_volume": 200,
+      "target_location": [
+        "Nest61mm_Pos"
+      ],
+      "local": [
+        "QC_96 Well Flat",
+        "QC_96 Well Flat_2"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "Alpaqua Magnum FLX 96 well",
+      "category": "plate",
+      "wells": 96,
+      "max_volume": 200,
+      "target_location": [
+        "Nest61mm_Pos"
+      ],
+      "local": [
+        "QC_96 Well Flat",
+        "QC_96 Well Flat_2"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "Eppi_5ml_2X_tube_rack",
+      "category": "trough",
+      "wells": 2,
+      "max_volume": 4800,
+      "target_location": [
+        "Trough_100ml_Wash_1"
+      ],
+      "local": [
+        "QC_25ml"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "FCA, 1000ul Filtered SBS",
+      "category": "tip",
+      "wells": 96,
+      "max_volume": 1000,
+      "target_location": [
+        "Nest7mm_Pos"
+      ],
+      "local": [
+        "QC_MCA96 1000ul SBS",
+        "QC_MCA96 1000ul SBS_2"
+      ],
+      "status": "mapped",
+      "by_arm": {
+        "liha": [],
+        "mca96": [
+          "mca96 1000ul sbs"
+        ]
+      },
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "FCA, 1000ul SBS",
+      "category": "tip",
+      "wells": 96,
+      "max_volume": 1000,
+      "target_location": [
+        "Nest7mm_Pos"
+      ],
+      "local": [
+        "QC_MCA96 1000ul SBS",
+        "QC_MCA96 1000ul SBS_2"
+      ],
+      "status": "mapped",
+      "by_arm": {
+        "liha": [],
+        "mca96": [
+          "mca96 1000ul sbs"
+        ]
+      },
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "FCA, 10ul Filtered SBS High",
+      "category": "tip",
+      "wells": 96,
+      "max_volume": 10,
+      "target_location": [
+        "Nest7mm_Pos"
+      ],
+      "local": [
+        "QC_FCA 10ul",
+        "QC_FCA 10ul_2"
+      ],
+      "status": "mapped",
+      "by_arm": {
+        "liha": [
+          "fca 10ul"
+        ],
+        "mca96": []
+      },
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "FCA, 10ul SBS High",
+      "category": "tip",
+      "wells": 96,
+      "max_volume": 10,
+      "target_location": [
+        "Nest7mm_Pos"
+      ],
+      "local": [
+        "QC_FCA 10ul",
+        "QC_FCA 10ul_2"
+      ],
+      "status": "mapped",
+      "by_arm": {
+        "liha": [
+          "fca 10ul"
+        ],
+        "mca96": []
+      },
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "FCA, 200ul Filtered SBS High",
+      "category": "tip",
+      "wells": 96,
+      "max_volume": 200,
+      "target_location": [
+        "Nest7mm_Pos"
+      ],
+      "local": [
+        "QC_MCA96 200ul SBS",
+        "QC_FCA 200ul",
+        "QC_FCA 200ul_2",
+        "FCA 200ul[005]",
+        "FCA 200ul[006]",
+        "QC_FCA 200ul_3",
+        "FCA 200ul[007]",
+        "FCA 200ul[008]"
+      ],
+      "status": "ambiguous",
+      "by_arm": {
+        "liha": [
+          "fca 200ul"
+        ],
+        "mca96": [
+          "mca96 200ul sbs"
+        ]
+      },
+      "evidence": "代码级",
+      "why": "只看工作单无法判断是哪条臂（.gwl 里没有臂字段）；给 --arm liha 或 --arm mca96 可以定下来"
+    },
+    {
+      "vendor": "FCA, 200ul SBS High",
+      "category": "tip",
+      "wells": 96,
+      "max_volume": 200,
+      "target_location": [
+        "Nest7mm_Pos"
+      ],
+      "local": [
+        "QC_MCA96 200ul SBS",
+        "QC_FCA 200ul",
+        "QC_FCA 200ul_2",
+        "FCA 200ul[005]",
+        "FCA 200ul[006]",
+        "QC_FCA 200ul_3",
+        "FCA 200ul[007]",
+        "FCA 200ul[008]"
+      ],
+      "status": "ambiguous",
+      "by_arm": {
+        "liha": [
+          "fca 200ul"
+        ],
+        "mca96": [
+          "mca96 200ul sbs"
+        ]
+      },
+      "evidence": "代码级",
+      "why": "只看工作单无法判断是哪条臂（.gwl 里没有臂字段）；给 --arm liha 或 --arm mca96 可以定下来"
+    },
+    {
+      "vendor": "FCA, 50ul Filtered SBS High",
+      "category": "tip",
+      "wells": 96,
+      "max_volume": 50,
+      "target_location": [
+        "Nest7mm_Pos"
+      ],
+      "local": [
+        "QC_MCA96 50ul Filtered SBS"
+      ],
+      "status": "mapped",
+      "by_arm": {
+        "liha": [],
+        "mca96": [
+          "mca96 50ul filtered sbs"
+        ]
+      },
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "FCA, 50ul SBS High",
+      "category": "tip",
+      "wells": 96,
+      "max_volume": 50,
+      "target_location": [
+        "Nest7mm_Pos"
+      ],
+      "local": [
+        "QC_MCA96 50ul Filtered SBS"
+      ],
+      "status": "mapped",
+      "by_arm": {
+        "liha": [],
+        "mca96": [
+          "mca96 50ul filtered sbs"
+        ]
+      },
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "Falcon_10ml_3X_tube_rack",
+      "category": "trough",
+      "wells": 3,
+      "max_volume": 9800,
+      "target_location": [
+        "Trough_100ml_Wash_1"
+      ],
+      "local": [
+        "QC_25ml"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "OptiPlate_96F",
+      "category": "plate",
+      "wells": 96,
+      "max_volume": 300,
+      "target_location": [
+        "Nest61mm_Pos"
+      ],
+      "local": [
+        "QC_96 Well Flat",
+        "QC_96 Well Flat_2"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    },
+    {
+      "vendor": "PCR Adapter 384 Well and 384 Well Biorad PCR",
+      "category": "plate",
+      "wells": 384,
+      "max_volume": 40,
+      "target_location": [
+        "Nest61mm_Pos"
+      ],
+      "local": [],
+      "status": "gap",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": "本机没有 384 孔板"
+    },
+    {
+      "vendor": "PCR Adapter 96 Well and 96 Well Eppendorf TwinTec PCR",
+      "category": "plate",
+      "wells": 96,
+      "max_volume": 200,
+      "target_location": [
+        "Nest61mm_Pos"
+      ],
+      "local": [
+        "QC_96 Well Flat",
+        "QC_96 Well Flat_2"
+      ],
+      "status": "mapped",
+      "by_arm": null,
+      "evidence": "代码级",
+      "why": ""
+    }
+  ]
+}

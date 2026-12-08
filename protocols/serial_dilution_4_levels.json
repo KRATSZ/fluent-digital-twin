@@ -1,0 +1,222 @@
+{
+ "schema_version": 1,
+ "name": "serial dilution 4 levels",
+ "description": "从 Stock 起 4 级梯度稀释（Stock -> A -> B -> C -> D），8 通道，每步 100 µl",
+ "labware": [
+  {
+   "label": "Tips",
+   "type": "FCA, 1000ul",
+   "slot": 1,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "StockA",
+   "type": "96 Deep Well 2ml",
+   "slot": 2,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "DestA",
+   "type": "96 Well Flat",
+   "slot": 3,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "DestB",
+   "type": "96 Well Flat",
+   "slot": 4,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "DestC",
+   "type": "96 Well Flat",
+   "slot": 5,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "DestD",
+   "type": "96 Well Flat",
+   "slot": 6,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "Waste",
+   "type": "FCA Thru Deck Waste Chute",
+   "slot": 7,
+   "rotation": 0,
+   "has_lid": false
+  }
+ ],
+ "steps": [
+  {
+   "op": "get_tips",
+   "labware": "Tips",
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "aspirate",
+   "labware": "StockA",
+   "wells": "A1:H1",
+   "volume_ul": 100.0,
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "dispense",
+   "labware": "DestA",
+   "wells": "A1:H1",
+   "volume_ul": 100.0,
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "aspirate",
+   "labware": "DestA",
+   "wells": "A1:H1",
+   "volume_ul": 100.0,
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "dispense",
+   "labware": "DestB",
+   "wells": "A1:H1",
+   "volume_ul": 100.0,
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "aspirate",
+   "labware": "DestB",
+   "wells": "A1:H1",
+   "volume_ul": 100.0,
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "dispense",
+   "labware": "DestC",
+   "wells": "A1:H1",
+   "volume_ul": 100.0,
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "aspirate",
+   "labware": "DestC",
+   "wells": "A1:H1",
+   "volume_ul": 100.0,
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "dispense",
+   "labware": "DestD",
+   "wells": "A1:H1",
+   "volume_ul": 100.0,
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "drop_tips",
+   "labware": "Tips"
+  }
+ ],
+ "meta": {
+  "initial_volume_ul": {
+   "StockA": 1500,
+   "DestA": 0,
+   "DestB": 0,
+   "DestC": 0,
+   "DestD": 0
+  }
+ }
+}

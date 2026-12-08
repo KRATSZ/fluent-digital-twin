@@ -1,0 +1,47 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.python-version
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+dist/
+
+# ---- 生成产物（都可由 tools\run_all.py / nl2anim.py 重新生成，不进版本库）----
+out/
+!out/.gitkeep
+MUJOCO_LOG.TXT
+*.log
+
+# ---- Tecan 原厂数据（从 FluentControl 安装解出，禁止再分发；用 tools\extract_assets.py 本地提取）----
+assets/meshes/
+assets/modules/
+!assets/meshes/_proxy.json
+!assets/meshes/.gitkeep
+
+# ---- 逆向过程里的厂商截图与探针二进制（源码保留，产物不进库）----
+probe/api_b/
+probe/render/
+probe/tmp/
+probe/**/*.png
+probe/**/*.exe
+probe/**/*.dll
+probe/**/*.pyc
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ---- Playwright ----
+.playwright/
+test-results/
+
+# ---- 原厂外壳网格（从 Myrius1080.x3d 解出，公开仓库不含；缺失时查看器自动隐藏「外壳」按钮）----
+web/shell/Myrius1080.bin

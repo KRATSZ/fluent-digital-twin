@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "note": "管位容积。由 tools/tube_capacity.py emit 生成，不许手改；tools/test_vendor_map.py 会重算比对，不一致直接 FAIL。",
+  "source": {
+    "meshes": "assets/meshes/*.json + *.obj（317 件已解码网格）",
+    "script": "tools/tube_capacity.py"
+  },
+  "assumptions": {
+    "wall_mm": 1.0,
+    "wall_mm_note": "PP 圆底/锥底管常见壁厚；网格没有内壁面，这一项是假设不是测量。改用别的值时 mapped/gap 判定会跟着变，见 --wall 选项",
+    "rim_margin_mm": 2.0,
+    "rim_margin_note": "管口到液面留 2 mm（不装满），同样是假设，与壁厚一起标在 json 里"
+  },
+  "evidence": "几何量（外径/总高/锥段/可用高度）= 实测（网格顶点）；容积 = 推测（几何近似 + 壁厚假设）",
+  "key_rule": "本地实例名里的管径写法 G<dia>x<len>mm 对应网格名 tube_<dia>x<len>，例如台面上的 G16x100mm -> tube_16x100",
+  "tubes": [
+    {
+      "name": "tube_13x100",
+      "mesh": "8af3cbef-dc69-4192-b314-79058492d803.json",
+      "obj": "8af3cbef-dc69-4192-b314-79058492d803.obj",
+      "size": [
+        13.0,
+        13.0,
+        100.0
+      ],
+      "vertices": 118,
+      "axis": "z",
+      "d_out_mm": 13.0,
+      "height_mm": 100.0,
+      "bottom_cone_mm": 4.0,
+      "rim_ring_radii_mm": [
+        6.36,
+        6.36,
+        6.36,
+        6.36,
+        6.52,
+        6.52,
+        6.52,
+        6.52
+      ],
+      "rim_max_gap_mm": 0.293,
+      "has_inner_wall": false,
+      "wall_mm": 1.0,
+      "d_in_mm": 11.0,
+      "h_usable_mm": 98.0,
+      "volume_ul": 9166.5,
+      "volume_thin_wall_ul": 12828.2,
+      "evidence": "推测（几何近似 + 壁厚假设）",
+      "note": "外径/总高/可用高度/圆台积分都是从网格顶点算出来的（实测）；内径靠 wall_mm 假设，所以最终容积是几何近似。网格**没有内壁面**（管口环只有一个半径簇）。"
+    },
+    {
+      "name": "tube_16x100",
+      "mesh": "de8fd30f-242e-490b-a329-b8ac4487ebdd.json",
+      "obj": "de8fd30f-242e-490b-a329-b8ac4487ebdd.obj",
+      "size": [
+        16.0,
+        16.0,
+        100.0
+      ],
+      "vertices": 128,
+      "axis": "z",
+      "d_out_mm": 16.0,
+      "height_mm": 100.0,
+      "bottom_cone_mm": 5.0,
+      "rim_ring_radii_mm": [
+        7.81,
+        7.81,
+        7.81,
+        7.81,
+        7.81,
+        7.81,
+        7.81,
+        7.81
+      ],
+      "rim_max_gap_mm": 0.246,
+      "has_inner_wall": false,
+      "wall_mm": 1.0,
+      "d_in_mm": 14.0,
+      "h_usable_mm": 98.0,
+      "volume_ul": 14781.1,
+      "volume_thin_wall_ul": 19344.8,
+      "evidence": "推测（几何近似 + 壁厚假设）",
+      "note": "外径/总高/可用高度/圆台积分都是从网格顶点算出来的（实测）；内径靠 wall_mm 假设，所以最终容积是几何近似。网格**没有内壁面**（管口环只有一个半径簇）。"
+    },
+    {
+      "name": "tube_falcon",
+      "mesh": "73514e13-a891-40f5-b959-8616a5fbb6a3.json",
+      "obj": "73514e13-a891-40f5-b959-8616a5fbb6a3.obj",
+      "size": [
+        20.0,
+        18.0,
+        118.0
+      ],
+      "vertices": 131,
+      "axis": "z",
+      "d_out_mm": 18.0,
+      "height_mm": 118.0,
+      "bottom_cone_mm": 110.0,
+      "rim_ring_radii_mm": [
+        8.6,
+        8.6,
+        8.6,
+        8.6,
+        9.0,
+        9.0,
+        9.49,
+        9.49
+      ],
+      "rim_max_gap_mm": 0.513,
+      "has_inner_wall": false,
+      "wall_mm": 1.0,
+      "d_in_mm": 16.0,
+      "h_usable_mm": 116.0,
+      "volume_ul": 19664.3,
+      "volume_thin_wall_ul": 25267.4,
+      "evidence": "推测（几何近似 + 壁厚假设）",
+      "note": "外径/总高/可用高度/圆台积分都是从网格顶点算出来的（实测）；内径靠 wall_mm 假设，所以最终容积是几何近似。网格**没有内壁面**（管口环只有一个半径簇）。"
+    }
+  ],
+  "skipped": [
+    {
+      "name": "Tube_carrier_10_1",
+      "skipped": "不像管子（直径 115.0 / 高 398.0）",
+      "size": [
+        24.0,
+        398.0,
+        115.0
+      ],
+      "vertices": 108,
+      "mesh": "3c7141f0-7558-4520-9fd7-6b86a72f8466.json"
+    },
+    {
+      "name": "Falcon_carrier_15ml",
+      "skipped": "不像管子（直径 72.0 / 高 398.0）",
+      "size": [
+        24.0,
+        398.0,
+        72.0
+      ],
+      "vertices": 1754,
+      "mesh": "76f7bf0d-a72b-4784-9e22-c5aba3794d27.json"
+    },
+    {
+      "name": "falcon_50ml",
+      "skipped": "不像管子（直径 70.0 / 高 398.0）",
+      "size": [
+        49.0,
+        398.0,
+        70.0
+      ],
+      "vertices": 727,
+      "mesh": "c2d81df6-d54f-4aea-a0a5-e2d1d2f11226.json"
+    }
+  ]
+}

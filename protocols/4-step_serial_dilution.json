@@ -1,0 +1,157 @@
+{
+ "schema_version": 1,
+ "name": "4-step serial dilution",
+ "description": "从 Stock 起 1:1 梯度稀释，8 通道，每步 100 µl",
+ "labware": [
+  {
+   "label": "Tips",
+   "type": "FCA, 1000ul",
+   "slot": 1,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "StockA",
+   "type": "96 Deep Well 2ml",
+   "slot": 2,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "DestA",
+   "type": "96 Well Flat",
+   "slot": 3,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "DestB",
+   "type": "96 Well Flat",
+   "slot": 4,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "Waste",
+   "type": "FCA Thru Deck Waste Chute",
+   "slot": 5,
+   "rotation": 0,
+   "has_lid": false
+  }
+ ],
+ "steps": [
+  {
+   "op": "get_tips",
+   "labware": "Tips",
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "aspirate",
+   "labware": "StockA",
+   "wells": "A1:H1",
+   "volume_ul": 100.0,
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "dispense",
+   "labware": "DestA",
+   "wells": "A1:H1",
+   "volume_ul": 100.0,
+   "channels": 8,
+   "tip_indexes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "op": "drop_tips",
+   "labware": "Tips"
+  },
+  {
+   "op": "get_tips",
+   "labware": "Tips",
+   "channels": 8,
+   "tip_indexes": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ]
+  },
+  {
+   "op": "aspirate",
+   "labware": "DestA",
+   "wells": "A1:H1",
+   "volume_ul": 50.0,
+   "channels": 8,
+   "tip_indexes": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ]
+  },
+  {
+   "op": "dispense",
+   "labware": "DestB",
+   "wells": "A1:H1",
+   "volume_ul": 50.0,
+   "channels": 8,
+   "tip_indexes": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ]
+  },
+  {
+   "op": "drop_tips",
+   "labware": "Tips"
+  }
+ ],
+ "meta": {
+  "initial_volume_ul": {
+   "StockA": 1500,
+   "DestA": 0,
+   "DestB": 0
+  }
+ }
+}

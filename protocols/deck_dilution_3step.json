@@ -1,0 +1,89 @@
+{
+ "schema_version": 1,
+ "name": "deck dilution demo (real deck names)",
+ "description": "two transfers between two real plates, real instance names",
+ "labware": [
+  {
+   "label": "QC_MCA96 1000ul SBS",
+   "ltype": "FCA, 200ul",
+   "slot": 1,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "QC_96 Well Flat",
+   "ltype": "96 Well Flat",
+   "slot": 2,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "QC_96 Well Flat_2",
+   "ltype": "96 Well Flat",
+   "slot": 3,
+   "rotation": 0,
+   "has_lid": false
+  },
+  {
+   "label": "QC_FCA Thru Deck Waste Chute",
+   "ltype": "FCA Thru Deck Waste Chute",
+   "slot": 4,
+   "rotation": 0,
+   "has_lid": false
+  }
+ ],
+ "steps": [
+  {
+   "op": "get_tips",
+   "labware": "QC_MCA96 1000ul SBS",
+   "channels": 8
+  },
+  {
+   "op": "aspirate",
+   "labware": "QC_96 Well Flat",
+   "wells": "A1:H1",
+   "volume_ul": 100,
+   "channels": 8
+  },
+  {
+   "op": "dispense",
+   "labware": "QC_96 Well Flat_2",
+   "wells": "A1:H1",
+   "volume_ul": 100,
+   "channels": 8
+  },
+  {
+   "op": "drop_tips",
+   "labware": "QC_MCA96 1000ul SBS"
+  },
+  {
+   "op": "get_tips",
+   "labware": "QC_MCA96 1000ul SBS",
+   "channels": 8
+  },
+  {
+   "op": "aspirate",
+   "labware": "QC_96 Well Flat_2",
+   "wells": "A1:H1",
+   "volume_ul": 50,
+   "channels": 8
+  },
+  {
+   "op": "dispense",
+   "labware": "QC_96 Well Flat",
+   "wells": "A1:H1",
+   "volume_ul": 50,
+   "channels": 8
+  },
+  {
+   "op": "drop_tips",
+   "labware": "QC_MCA96 1000ul SBS"
+  }
+ ],
+ "meta": {
+  "initial_volume_ul": {
+   "QC_96 Well Flat": 250,
+   "QC_96 Well Flat_2": 0
+  }
+ }
+}

@@ -1,0 +1,4151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Fluent 1080 · 数字孪生</title>
+<style>
+  /* ============================ 主题 token ============================
+     默认 = 浅色 Studio（白/极浅灰底 + 白磨砂卡片 + 深色文字）。
+     body.wpf（?wpf=1 原版对齐模式）把同一批 token 换回改造前的深色值，
+     所以 WPF 对照模式的 UI 外观与渲染管线都保持原样，浅色主题只作用于 Studio。 */
+  :root{
+    --ink:#1b2632; --ink-2:#33414f; --ink-dim:#5d6c7c; --ink-mut:#7b8896;
+    --line:rgba(28,50,78,.13); --line-2:rgba(28,50,78,.22);
+    --glass:rgba(255,255,255,.82); --shade:rgba(24,42,66,.13);
+    --acc:#2b7fe0; --acc-2:#0f9d8a; --warn:#b9641a;
+    --chip:rgba(28,50,78,.055); --chip-hi:rgba(28,50,78,.11);
+    --sel-bg:rgba(43,127,224,.15); --sel-bd:rgba(43,127,224,.55); --sel-fg:#0f4b8f;
+    --tag-bg:rgba(43,127,224,.12); --tag-fg:#1b5fb0; --tag-bd:rgba(43,127,224,.30);
+    --on-bg:rgba(15,157,138,.14); --on-fg:#0a7d6d; --on-bd:rgba(15,157,138,.40);
+    --num:#0b8a78; --neg:#b4562a; --bad:#c0392b;
+    --tl-track:rgba(28,50,78,.15); --tl-fill:#2b7fe0; --tl-thumb:#ffffff;
+    --page:#eef1f5;
+    /* 浮窗描边：浅灰画布上 1px 低透明冷灰，避免卡片与画布"融边" */
+    --card-bd:rgba(15,23,42,.12);
+  }
+  body.wpf{
+    --ink:#e8eef7; --ink-2:#dfe8f4; --ink-dim:#9aa7b8; --ink-mut:#7f8ea3;
+    --line:rgba(150,180,220,.16); --line-2:rgba(150,180,220,.30);
+    --glass:rgba(20,26,34,.72); --shade:rgba(0,0,0,.42);
+    --acc:#3ea6ff; --acc-2:#37d6c0; --warn:#ffb454;
+    --chip:rgba(120,150,190,.13); --chip-hi:rgba(120,150,190,.26);
+    --sel-bg:rgba(62,166,255,.24); --sel-bd:rgba(62,166,255,.55); --sel-fg:#eaf5ff;
+    --tag-bg:rgba(62,166,255,.14); --tag-fg:#9fd0ff; --tag-bd:rgba(62,166,255,.28);
+    --on-bg:rgba(55,214,192,.18); --on-fg:#8ff2e4; --on-bd:rgba(55,214,192,.40);
+    --num:#8ff2e4; --neg:#ffbb92; --bad:#ff8f6b;
+    --tl-track:rgba(140,170,210,.22); --tl-fill:#2f6fd0; --tl-thumb:#eaf4ff;
+    --page:#0d1116;
+    --card-bd:rgba(150,180,220,.16);
+  }
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--page);color:var(--ink);
+    font:13px/1.45 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  #c{display:block;width:100%;height:100%;outline:none}
+  .glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.3);
+    -webkit-backdrop-filter:blur(14px) saturate(1.3);
+    border:1px solid var(--card-bd);border-radius:14px;
+    box-shadow:0 10px 30px var(--shade),inset 0 1px 0 rgba(255,255,255,.62)}
+  /* ---------------- 左上信息卡 ---------------- */
+  #hud{position:fixed;left:16px;top:16px;width:348px;padding:13px 15px 12px;z-index:9;
+    transition:width .18s ease}
+  #hud h1{margin:0;font-size:15px;font-weight:600;letter-spacing:.4px;display:flex;
+    align-items:center;gap:8px;color:var(--ink)}
+  #hud h1 .dot{width:7px;height:7px;border-radius:50%;background:var(--acc-2);
+    box-shadow:0 0 10px var(--acc-2);display:inline-block}
+  #hud .sub{margin-top:3px;color:var(--ink-dim);font-size:11.5px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hud .hud-head{display:flex;justify-content:space-between;align-items:flex-start}
+  #hud .kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+    margin-top:7px;font-size:12px;color:var(--ink-dim);white-space:nowrap}
+  /* 读数行一律不截断：加宽卡片 + 去掉 ellipsis（协议名例外，允许两行换行） */
+  #hud .kv b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;
+    text-align:right;white-space:nowrap;overflow:visible}
+  #hud .kv b#protoName{white-space:normal;text-align:right;line-height:1.35;
+    overflow-wrap:anywhere}
+  #hud .kv b.bad{color:var(--bad)}
+  .axes{margin-top:9px;border-top:1px solid var(--line);padding-top:9px;display:grid;gap:5px}
+  .axis{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-2);
+    font-variant-numeric:tabular-nums}
+  .axis .tag{font-size:10px;letter-spacing:.6px;padding:1.5px 6px;border-radius:5px;
+    background:var(--tag-bg);color:var(--tag-fg);border:1px solid var(--tag-bd);
+    min-width:52px;text-align:center}
+  .axis.on .tag{background:var(--on-bg);color:var(--on-fg);
+    border-color:var(--on-bd);box-shadow:0 0 10px rgba(55,214,192,.22)}
+  .axis span.v{white-space:nowrap;overflow:visible}
+  /* 指令速度 / 加速度 + 运动参数来源（可折叠自证"真机参数"） */
+  #hud .kv b.num{color:var(--num)}
+  #hud .kv b.num.neg{color:var(--neg)}
+  #hud details.mparam{margin-top:8px;border-top:1px solid var(--line);padding-top:7px;
+    font-size:11px;color:var(--ink-dim)}
+  #hud details.mparam summary{cursor:pointer;color:var(--tag-fg);font-size:11px;letter-spacing:.3px;
+    outline:none;list-style-position:inside;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  #hud details.mparam[open] summary{color:var(--acc)}
+  #hud details.mparam .src{margin-top:5px;line-height:1.5;color:var(--ink-dim);
+    max-height:96px;overflow-y:auto;word-break:break-word;font-size:10.5px}
+  #hud.mini .hud-body{display:none}
+  #hud.mini{width:auto;min-width:230px}
+  .mini-btn{background:var(--chip);border:1px solid var(--line);color:var(--ink-2);
+    border-radius:8px;width:24px;height:22px;line-height:1;font-size:13px;cursor:pointer;
+    padding:0;flex:0 0 auto}
+  .mini-btn:hover{background:var(--chip-hi);color:var(--ink)}
+  /* ---------------- 右侧协议步骤 ---------------- */
+  #steps{position:fixed;right:16px;top:16px;width:296px;max-height:calc(100vh - 150px);
+    display:flex;flex-direction:column;padding:11px 12px 8px;z-index:9}
+  #steps .st-head{display:flex;justify-content:space-between;align-items:center;
+    font-size:12.5px;letter-spacing:.3px;padding-bottom:7px;color:var(--ink);
+    border-bottom:1px solid var(--line)}
+  #stepList{overflow-y:auto;margin-top:6px;padding-right:2px;scrollbar-width:thin}
+  #stepList::-webkit-scrollbar{width:6px}
+  #stepList::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:3px}
+  .step{display:grid;grid-template-columns:20px 1fr;gap:8px;align-items:start;
+    padding:6px 7px;border-radius:9px;cursor:pointer;border:1px solid transparent;
+    transition:background .12s}
+  .step:hover{background:var(--chip)}
+  .step.cur{background:var(--sel-bg);border-color:var(--sel-bd)}
+  .step .idx{font-size:10.5px;color:var(--ink-mut);text-align:right;padding-top:2px;
+    font-variant-numeric:tabular-nums}
+  .step .badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:5px;
+    margin-right:6px;border:1px solid transparent;letter-spacing:.3px}
+  .b-get_tips{background:rgba(196,140,0,.15);color:#8a6100;border-color:rgba(196,140,0,.34)}
+  .b-aspirate{background:rgba(43,127,224,.14);color:#1c5ea8;border-color:rgba(43,127,224,.34)}
+  .b-dispense{background:rgba(15,157,138,.14);color:#0a7a6b;border-color:rgba(15,157,138,.34)}
+  .b-mix{background:rgba(140,80,220,.14);color:#6b39b8;border-color:rgba(140,80,220,.34)}
+  .b-drop_tips{background:rgba(120,135,155,.16);color:#4b5a6a;border-color:rgba(120,135,155,.36)}
+  .b-move{background:rgba(214,106,37,.14);color:#a8501b;border-color:rgba(214,106,37,.34)}
+  body.wpf .b-get_tips{background:rgba(255,196,0,.16);color:#ffd873;border-color:rgba(255,196,0,.35)}
+  body.wpf .b-aspirate{background:rgba(62,166,255,.16);color:#8fcbff;border-color:rgba(62,166,255,.35)}
+  body.wpf .b-dispense{background:rgba(55,214,192,.16);color:#7ff0e0;border-color:rgba(55,214,192,.35)}
+  body.wpf .b-mix{background:rgba(190,130,255,.16);color:#d3b0ff;border-color:rgba(190,130,255,.35)}
+  body.wpf .b-drop_tips{background:rgba(160,170,190,.16);color:#c2cbdb;border-color:rgba(160,170,190,.3)}
+  body.wpf .b-move{background:rgba(255,150,90,.16);color:#ffbb92;border-color:rgba(255,150,90,.35)}
+  .step .tgt{color:var(--ink-2);font-size:12px}
+  .step .meta{display:block;color:var(--ink-dim);font-size:10.5px;margin-top:2px}
+  #steps.mini #stepList{display:none}
+  /* ---------------- 底部控制栏 ---------------- */
+  #bar{position:fixed;left:16px;right:16px;bottom:14px;display:flex;align-items:center;
+    gap:8px;padding:9px 12px;z-index:9;flex-wrap:wrap;row-gap:7px}
+  #bar button{background:var(--chip);color:var(--ink-2);border:1px solid var(--line);
+    border-radius:9px;padding:5px 11px;font-size:12px;cursor:pointer;white-space:nowrap;
+    transition:background .12s,color .12s;font-family:inherit}
+  #bar button:hover{background:var(--chip-hi)}
+  #bar button.on{background:var(--sel-bg);border-color:var(--sel-bd);
+    color:var(--sel-fg);box-shadow:0 0 14px rgba(43,127,224,.18)}
+  #bar select{background:var(--chip);color:var(--ink-2);border:1px solid var(--line);
+    border-radius:9px;padding:5px 7px;font-size:12px;font-family:inherit}
+  #bar .sep{width:1px;height:20px;background:var(--line);flex:0 0 auto}
+  #tlwrap{flex:1 1 200px;min-width:150px;position:relative;height:32px;display:flex;
+    align-items:center}
+  #ticks{position:absolute;left:0;right:0;top:1px;height:10px;pointer-events:none}
+  #ticks i{position:absolute;top:0;width:2px;height:8px;border-radius:1px;
+    transform:translateX(-1px);opacity:.9}
+  #tl{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;
+    background:linear-gradient(90deg,var(--tl-fill) var(--p,0%),var(--tl-track) var(--p,0%));
+    outline:none;cursor:pointer;margin-top:9px}
+  #tl::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:var(--tl-thumb);border:2px solid var(--acc);box-shadow:0 0 10px rgba(43,127,224,.55);
+    cursor:pointer}
+  #tl:disabled{opacity:.4}
+  .mono{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--ink-mut);white-space:nowrap}
+  #tlLabel{min-width:104px;text-align:center}
+  /* ---------------- 字幕 ---------------- */
+  #caption{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);
+    padding:7px 18px;border-radius:999px;font-size:13px;letter-spacing:.2px;
+    background:var(--glass);border:1px solid var(--line);color:var(--ink);
+    white-space:nowrap;pointer-events:none;display:none;backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+    box-shadow:0 8px 22px var(--shade)}
+  #caption b{color:var(--acc);font-weight:600}
+  #err{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;
+    background:rgba(255,240,240,.97);border:1px solid #d89090;color:#7a1f1f;
+    padding:16px 20px;border-radius:12px;max-width:70%;z-index:20;white-space:pre-wrap;
+    box-shadow:0 12px 34px rgba(90,20,20,.18)}
+  body.wpf #err{background:rgba(58,20,20,.95);border-color:#7a2b2b;color:var(--ink);
+    box-shadow:none}
+  body.nohud #hud,body.nohud #bar,body.nohud #steps,body.nohud #caption{display:none!important}
+  @media (max-width:1080px){
+    #steps{display:none}
+    #hud{width:300px}
+    #tlLabel{display:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="glass">
+  <div class="hud-head">
+    <div style="min-width:0">
+      <h1>Fluent 1080 <span class="dot"></span></h1>
+      <div class="sub" id="sceneName">—</div>
+    </div>
+    <button id="hudToggle" class="mini-btn" title="收起 / 展开">−</button>
+  </div>
+  <div class="hud-body">
+    <div class="kv"><span>协议</span><b id="protoName">—</b></div>
+    <div class="kv"><span>帧 / 时间</span><b id="frameVal">—</b></div>
+    <div class="axes" id="axes">
+      <div class="axis" data-arm="liha"><span class="tag">LiHa</span><span class="v">X — · Y — · Z —</span></div>
+      <div class="axis" data-arm="mca96"><span class="tag">MCA96</span><span class="v">X — · Y — · Z —</span></div>
+      <div class="axis" data-arm="cga"><span class="tag">CGA</span><span class="v">X — · Y — · Z —</span></div>
+    </div>
+    <div class="kv"><span>三臂 X（M/L/C）</span><b id="armX">—</b></div>
+    <div class="kv"><span>最小臂间距</span><b id="armGap">—</b></div>
+    <div class="kv"><span>速度</span><b id="hudSpeed" class="num">—</b></div>
+    <div class="kv"><span>加速度</span><b id="hudAcc" class="num">—</b></div>
+    <details id="motionSrc" class="mparam" hidden>
+      <summary>运动参数来源（真机梯形曲线）</summary>
+      <div class="src" id="motionSrcTxt">—</div>
+    </details>
+    <div class="kv"><span>枪头液量</span><b id="tipVol">0 µL</b></div>
+    <div class="kv"><span>夹爪</span><b id="gripState">—</b></div>
+  </div>
+</div>
+
+<div id="steps" class="glass">
+  <div class="st-head"><span>协议步骤</span>
+    <button id="stepsToggle" class="mini-btn" title="收起 / 展开">−</button></div>
+  <div id="stepList"></div>
+</div>
+
+<div id="caption"></div>
+
+<div id="bar" class="glass">
+  <button id="btnPlay" title="播放 / 暂停（空格）">▶</button>
+  <button id="btnPrev" title="上一帧（←）">◀</button>
+  <button id="btnNext" title="下一帧（→）">▶</button>
+  <select id="speed" title="播放倍速">
+    <option value="0.25">0.25×</option>
+    <option value="0.5">0.5×</option>
+    <option value="1" selected>1×</option>
+    <option value="2">2×</option>
+    <option value="4">4×</option>
+  </select>
+  <div id="tlwrap">
+    <div id="ticks"></div>
+    <input type="range" id="tl" min="0" max="0" value="0" disabled>
+  </div>
+  <span class="mono" id="tlLabel">—</span>
+  <span class="sep"></span>
+  <button data-view="overview" class="on" title="全景展示视角">全景</button>
+  <button data-view="front">正视</button>
+  <button data-view="top">俯视</button>
+  <button data-view="work" title="自动贴近当前作业孔板与枪头">作业特写</button>
+  <button data-view="follow">跟随</button>
+  <span class="sep"></span>
+  <button id="btnShell" title="外壳：透视 / 实体 / 隐藏">外壳：透视</button>
+  <button id="btnMode" title="美学渲染 / 软件原版 WPF 对齐">美学</button>
+</div>
+
+<div id="err"></div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js",
+               "three/addons/": "./vendor/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+
+/* =====================================================================
+   Fluent 1080 —— Studio 级三维数字孪生查看器
+   ---------------------------------------------------------------------
+   两种渲染模式（互斥）：
+     · 默认 "Studio 美学"：ACES + sRGB + PMREM 环境 + 四灯布光 + 拆分外壳
+     · ?wpf=1 "原版对齐"：WPF Media3D 光照模型复刻（单头灯 / 无 tone mapping /
+       LinearSRGB / 无阴影 / near=100 far=15000 / 真实外壳）—— tools/test_viewer.py 的
+       WPF 断言全部由这一模式承载。
+   机械结构是真·父子嵌套 Group：
+     LiHa : xAxis → yAxes[0..7] → zAxes[0..7] → tipMounts[0..7]
+     MCA96: xAxis → yAxis → zAxis → head → tipMount
+     CGA  : xAxis → yAxis → zAxis → rAxis → gripperHead → {plateMount, fingerL, fingerR}
+   每一层只动它自己的那一个自由度，绝不出现 "x0 + dx" 式叠加偏移。
+   ===================================================================== */
+
+const qs = new URLSearchParams(location.search);
+const SCENE_URL = qs.get('scene') || '../out/scene_deck.json';
+const TL_URL    = qs.get('timeline') || '';
+const WPF       = qs.get('wpf') === '1';          // 默认 Studio；?wpf=1 走原版对齐
+const SHELL_URL = qs.get('shellurl') || 'shell/Myrius1080.bin';
+const SHELL_ON  = qs.get('shell') !== '0';
+const NO_HUD    = qs.get('hud') === '0';
+const SELFTEST  = qs.get('selftest');
+const EDGE_ON   = qs.get('edges') !== '0';
+const RULER_ON  = qs.get('ruler') !== '0';
+/* Studio 阴影：默认开（浅色背景下没有阴影会显得物件是飘着的）。
+   ?shadow=0 可一键关掉做 A/B；WPF 对照模式恒定 shadowMap=false（tools/test_viewer.py 断言）。 */
+const SHADOW_ON = !WPF && qs.get('shadow') !== '0';
+const CONTACT_ON = !WPF && qs.get('contact') !== '0';   // 接触阴影（浅底轻量版，默认开）
+
+const HFOV_DEG = 75, MM_NEAR = 100, MM_FAR = 15000;   // WPF 相机字面量
+const STUDIO_FOV = 30;                                 // Studio 竖直 FOV（全景 28~34°）
+const CH_PITCH = 9.0;                                  // LiHa 8 通道间距（mm）
+const FINGER_DROP = 85.35;                             // eccentricFingers.x3d ZOffset（夹持点在 GRIPPER_HEAD 下方 85.35）
+const GRIP_HALF = 42.75;                               // SBS 板 85.48/2 → 闭合时两指**内侧**间距 = 85.5 mm
+const SLOT_MM   = 95.0;                                // 台面 SBS 槽距（只约束"低位闭合抓取"时的外沿）
+const SLOT_HALF = SLOT_MM / 2;                         // 47.5
+const FINGER_T  = 4.5;                                 // 指片厚度（≤4.75 才放得进槽；旧值 5.5 总宽 96.5 > 95）
+const FINGER_OPEN = 7.0;                               // 每侧张开行程（闭合内距 85.5 → 张开 99.5 mm）
+/* 说明：指片只在"板已高于巢壁顶沿"时进入夹持区（板顶 z≈23、7mm 巢壁顶 z=15），
+   所以张开到 99.5 mm 不会撞巢壁；SLOT_MM 只在低位闭合抓取帧上校验外沿。 */
+const RETRACT = 42.0;                                  // 非活跃通道的抬杆量
+
+const clamp01 = (v) => v < 0 ? 0 : (v > 1 ? 1 : v);
+const r1 = (v) => Math.round(v * 10) / 10;
+const V3 = THREE.Vector3;
+
+/* ------------------------- 渲染器 / 场景 / 相机 ------------------------- */
+const canvas = document.getElementById('c');
+if (NO_HUD) document.body.classList.add('nohud');
+if (WPF) document.body.classList.add('wpf');     // 深色 UI token（原版对齐模式外观不变）
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: false,
+                                          powerPreference: 'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+/* Studio：开柔和平行光阴影贴图（PCFSoft）。以往"手臂移动时阴影狂闪"的根因是阴影光跟着
+   相机走（见 updateHeadlight）——现在阴影光方向/正交范围在 buildStage 之后一次性算死，
+   逐帧不再变化，所以只会看到物件自身移动带来的正确影动，不会有边缘抖动。 */
+renderer.shadowMap.enabled = SHADOW_ON;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = WPF ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+/* 曝光 1.20：浅灰背景（#E4E8EE 起）下，白色机身正面才有亮度余量压过背景。
+   旧值 0.92 + 近纯白背景 = 明暗倒置（机身在"暗水泥灰"一档、背景接近 1.0）。 */
+renderer.toneMappingExposure = WPF ? 1.0 : 1.20;
+if ('outputColorSpace' in renderer) {
+  renderer.outputColorSpace = WPF ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
+}
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(WPF ? 46.8 : STUDIO_FOV, 1,
+                                           WPF ? MM_NEAR : 20, WPF ? MM_FAR : 40000);
+camera.up.set(0, 0, 1);                                // 台面坐标系：Z 向上
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.075;
+controls.rotateSpeed = 0.85;
+controls.minPolarAngle = 0.10;
+controls.maxPolarAngle = Math.PI * 0.88;
+controls.minDistance = 40;
+
+function fail(msg){
+  const e = document.getElementById('err');
+  e.style.display = 'block';
+  e.textContent = '加载失败：' + msg;
+  console.error(msg);
+}
+
+/* ============================ 通用工具 ============================ */
+function toUrl(p){
+  if (!p) return null;
+  let s = String(p).replace(/\\/g, '/');
+  const i = s.indexOf('/fluentai-ot/');
+  if (i >= 0) return s.slice(i + '/fluentai-ot'.length);
+  return s;
+}
+
+// meshbin: MAGIC | nv | nf | 0 | float32 pos | uint32 idx
+async function loadBin(url, creaseDeg){
+  const buf = await (await fetch(url)).arrayBuffer();
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0x4D455348) throw new Error('bad bin magic: ' + url);
+  const nv = dv.getUint32(4, true), nf = dv.getUint32(8, true);
+  const pos = new Float32Array(buf, 16, nv * 3);
+  const idx = new Uint32Array(buf, 16 + nv * 12, nf);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeVertexNormals();
+  if (creaseDeg) { try { return creaseNormals(g, creaseDeg); } catch(e){ /* 退回平滑法线 */ } }
+  return g;
+}
+
+/* 36° crease（WPF Mesh3D.smoothness 实测值）：按折角拆顶点，恢复原厂的软硬分界 */
+function creaseNormals(geom, deg){
+  const idx = geom.getIndex();
+  const pos = geom.getAttribute('position');
+  if (!idx || !pos) return geom;
+  const T = (idx.count / 3) | 0, nV = pos.count;
+  if (T > 200000) return geom;
+  const cosT = Math.cos(THREE.MathUtils.degToRad(deg));
+  const I = idx.array, P = pos.array;
+  const fN = new Float32Array(T * 3);
+  for (let t = 0; t < T; t++){
+    const a = I[3*t]*3, b = I[3*t+1]*3, c = I[3*t+2]*3;
+    const ux = P[b]-P[a], uy = P[b+1]-P[a+1], uz = P[b+2]-P[a+2];
+    const vx = P[c]-P[a], vy = P[c+1]-P[a+1], vz = P[c+2]-P[a+2];
+    let nx = uy*vz-uz*vy, ny = uz*vx-ux*vz, nz = ux*vy-uy*vx;
+    const L = Math.hypot(nx, ny, nz) || 1;
+    fN[3*t] = nx/L; fN[3*t+1] = ny/L; fN[3*t+2] = nz/L;
+  }
+  const inc = new Array(nV);
+  for (let t = 0; t < T; t++){
+    for (let k = 0; k < 3; k++){
+      const v = I[3*t+k];
+      (inc[v] || (inc[v] = [])).push(t);
+    }
+  }
+  const slot = new Map();
+  const outP = [], outN = [];
+  const outI = new Uint32Array(T * 3);
+  for (let t = 0; t < T; t++){
+    for (let k = 0; k < 3; k++){
+      const v = I[3*t+k];
+      const fs = inc[v];
+      let ci = 0;
+      if (fs.length > 1){
+        const nx = fN[3*t], ny = fN[3*t+1], nz = fN[3*t+2];
+        ci = -1;
+        for (let j = 0; j < fs.length; j++){
+          const f2 = fs[j];
+          if (f2 === t) continue;
+          if (fN[3*f2]*nx + fN[3*f2+1]*ny + fN[3*f2+2]*nz >= cosT){ ci = j; break; }
+        }
+        if (ci < 0) ci = 0;
+      }
+      const key = v * 32 + (ci & 31);
+      let ni = slot.get(key);
+      if (ni === undefined){
+        ni = outP.length / 3;
+        outP.push(P[v*3], P[v*3+1], P[v*3+2]);
+        outN.push(0, 0, 0);
+        slot.set(key, ni);
+      }
+      outI[3*t+k] = ni;
+    }
+  }
+  const g2 = new THREE.BufferGeometry();
+  g2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(outP), 3));
+  g2.setIndex(new THREE.BufferAttribute(outI, 1));
+  g2.computeVertexNormals();
+  g2.userData.__creased = deg;
+  window.__creasedParts = (window.__creasedParts || 0) + 1;
+  return g2;
+}
+
+/* 方向性 AO：朝下的面压暗（不用阴影贴图、零闪烁的"缝隙立体感"） */
+function withDirAO(mat, strength){
+  if (!mat || mat.userData.aoInjected) return mat;
+  const s = strength == null ? 0.62 : strength;
+  mat.userData.aoInjected = true;
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWNO;')
+      .replace('#include <beginnormal_vertex>',
+               '#include <beginnormal_vertex>\n  vWNO = normalize(mat3(modelMatrix) * objectNormal);');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWNO;')
+      .replace('#include <dithering_fragment>',
+               '#include <dithering_fragment>\n  float _ao = mix(' + s.toFixed(2) +
+               ', 1.0, smoothstep(-0.85, 0.15, vWNO.z));\n  gl_FragColor.rgb *= _ao;');
+  };
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/* 玻璃感菲涅尔：把 alpha 按视线夹角重映射 —— 正视时按 baseOp 透明（看得见里面），
+   掠射/顶弧上按 edgeOp 变实（反光与轮廓出来）。浅底上"半透顶罩消失"就靠它救。
+   uFresOn=0 时完全不介入（外壳"实体"态是纯不透明，alpha 本来也不参与混合）。 */
+function withGlassFresnel(mat, baseOp, edgeOp){
+  if (!mat || mat.userData.fresnelInjected) return mat;
+  mat.userData.fresnelInjected = true;
+  mat.userData.fres = {value: 1};
+  const b = Number(baseOp).toFixed(3), e = Number(edgeOp).toFixed(3);
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uFresOn = mat.userData.fres;
+    shader.fragmentShader = 'uniform float uFresOn;\n' + shader.fragmentShader
+      .replace('#include <dithering_fragment>',
+               '#include <dithering_fragment>\n' +
+               '  if (uFresOn > 0.5) {\n' +
+               '    float _vf = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));\n' +
+               '    float _vk = pow(clamp(_vf, 0.0, 1.0), 2.0);\n' +
+               '    gl_FragColor.a = clamp(mix(' + b + ', ' + e + ', _vk), 0.0, 1.0);\n' +
+               '  }');
+  };
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/* ==================== WPF Media3D 光照模型复刻 ==================== */
+const WPF_LIGHT = { dir: new V3(0, 1, 0), cam: new V3() };
+const WPF_VERT = [
+  'varying vec3 vN; varying vec3 vP;',
+  'void main(){',
+  '  vN = normalize(mat3(modelMatrix) * normal);',
+  '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+  '  vP = wp.xyz;',
+  '  gl_Position = projectionMatrix * viewMatrix * wp;',
+  '}'].join('\n');
+const WPF_FRAG = [
+  'uniform vec3 uDiffuse, uSpecular, uEmissive, uLightDir, uCamPos;',
+  'uniform float uSpecPower, uOpacity;',
+  'varying vec3 vN; varying vec3 vP;',
+  'void main(){',
+  '  vec3 N = normalize(vN);',
+  '  if (!gl_FrontFacing) N = -N;',
+  '  float ndl = max(dot(N, -uLightDir), 0.0);',
+  '  vec3 c = uDiffuse * ndl + uEmissive;',
+  '  if (uSpecPower > 0.0){',
+  '    vec3 V = normalize(uCamPos - vP);',
+  '    vec3 R = reflect(uLightDir, N);',
+  '    c += uSpecular * pow(max(dot(R, V), 0.0), uSpecPower);',
+  '  }',
+  '  gl_FragColor = vec4(clamp(c, 0.0, 1.0), uOpacity);',
+  '}'].join('\n');
+const WPF_CACHE = new Map();
+
+// 颜色按"原始数值"用（x3d diffuseColor 就是线性值），不做 sRGB→线性
+function rawRGB(hex){
+  if (Array.isArray(hex)) return [hex[0], hex[1], hex[2]];
+  let h = String(hex == null ? '#808080' : hex).trim().replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  if (h.length !== 6) return [0.5, 0.5, 0.5];
+  return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255,
+          parseInt(h.slice(4, 6), 16) / 255];
+}
+function wpfMatOf(albedo, specular, shininess, emissive, alpha){
+  const d = rawRGB(albedo), sp = specular || [0, 0, 0];
+  const sh = shininess || 0, em = emissive || [0, 0, 0];
+  const op = (alpha == null) ? 1 : alpha;
+  const key = d.join(',') + '|' + sp.join(',') + '|' + sh + '|' + em.join(',') + '|' + op;
+  const hit = WPF_CACHE.get(key);
+  if (hit) return hit;
+  const m = new THREE.ShaderMaterial({
+    vertexShader: WPF_VERT, fragmentShader: WPF_FRAG,
+    uniforms: {
+      uDiffuse:   { value: new V3(d[0], d[1], d[2]) },
+      uSpecular:  { value: new V3(sp[0], sp[1], sp[2]) },
+      uEmissive:  { value: new V3(em[0], em[1], em[2]) },
+      uSpecPower: { value: sh },
+      uOpacity:   { value: op },
+      uLightDir:  { value: WPF_LIGHT.dir },
+      uCamPos:    { value: WPF_LIGHT.cam },
+    },
+    side: THREE.DoubleSide,
+  });
+  if (op < 1){ m.transparent = true; m.depthWrite = false; m.renderOrder = 10; }
+  WPF_CACHE.set(key, m);
+  return m;
+}
+function updateHeadlight(){
+  camera.getWorldDirection(WPF_LIGHT.dir);
+  WPF_LIGHT.cam.copy(camera.position);
+  const L = window.__headlight;
+  if (L){
+    L.position.copy(camera.position);
+    L.target.position.copy(camera.position).addScaledVector(WPF_LIGHT.dir, 1000);
+    L.target.updateMatrixWorld();
+  }
+}
+
+/* ==================== Studio 材质系统 ==================== */
+const MAT_CACHE = new Map();
+function kindOfLabel(label){
+  const s = String(label || '').toLowerCase();
+  if (/\bproxy\b/.test(s)) return 'proxy';
+  if (/nest|carrier|grid|槽|载架/.test(s)) return 'nest';
+  if (/deep well|well flat|96 well|plate|microplate|trough|reservoir/.test(s)) return 'plate';
+  if (/diti|tips?\b|1000ul|200ul|50ul|tip box/.test(s)) return 'tipbox';
+  if (/waste|chute/.test(s)) return 'waste';
+  return 'plastic';
+}
+/* 每类的 PBR 基底参数：
+   · arm    导轨 / 丝杆 / 通道滑块   —— 金属感要出来（metalness 0.75~0.90 / roughness 0.22~0.35）
+   · nest   深色载架                —— 不能压成死黑（roughness 0.32~0.46 / metalness 0.25~0.55）
+   · plate  96 孔板 / 深孔板        —— 光学级聚苯乙烯（opacity 0.28~0.38 / ior 1.49）
+   · proxy  代理枪头盒              —— 中性浅暖灰乳白 #E2E2DE~#EAEAE6 / roughness 0.30~0.40
+   · plastic 白色机身钣金            —— sRGB #F0F2F5 / roughness 0.35~0.45 / metalness 0.0~0.05 */
+const STD = {
+  arm:     { roughness: 0.28, metalness: 0.82, env: 1.30 },
+  nest:    { roughness: 0.42, metalness: 0.36, env: 0.95 },
+  plate:   { roughness: 0.11, metalness: 0.03, env: 1.15 },
+  tipbox:  { roughness: 0.45, metalness: 0.10, env: 0.75 },
+  waste:   { roughness: 0.55, metalness: 0.15, env: 0.80 },
+  plastic: { roughness: 0.40, metalness: 0.03, env: 0.90 },
+  /* 白色钣金专用：反照率 #F0F2F5 / roughness 0.40 / metalness 0.03，
+     但吃更多环境反射（env 1.70 × environmentIntensity 0.85 ≈ 1.45）——
+     正立面只剩 0.38 的主光余弦，靠环境反射才抬得过浅灰背景。 */
+  white:   { roughness: 0.40, metalness: 0.03, env: 1.70 },
+  proxy:   { roughness: 0.35, metalness: 0.04, env: 0.85 },
+};
+const WHITE_SHELL = 0xf0f2f5;        // 白色外壳基底（sRGB）
+const PROXY_SHELL = 0xe6e6e1;        // 代理枪头盒（中性浅暖灰乳白）
+function studioMat(color, label, isArm, alpha){
+  let kind = isArm ? 'arm' : kindOfLabel(label);
+  let col = Array.isArray(color) ? new THREE.Color(color[0], color[1], color[2])
+                                 : new THREE.Color(color || '#9aa3ad');
+  /* 极暗件抬两档：浅底上 0.05 明度的近黑件会变成"一团死黑块"（x3d 里确有 0.2 的深灰件）
+     深色载架另有一套下限（见下面 nest 分支）：反照率不低于 #2E333C。 */
+  const mx = Math.max(col.r, col.g, col.b);
+  if (mx < 0.045) col = new THREE.Color(0.135, 0.145, 0.16);
+  // 近白件校到"棚拍白"#F0F2F5：白色机身在浅灰底上必须比背景亮，且不能顶到 1.0（否则糊边）
+  if (mx > 0.80 && kind !== 'plate' && kind !== 'nest' && kind !== 'proxy'){
+    col = new THREE.Color(WHITE_SHELL);
+    kind = 'white';
+  }
+  const a = (alpha == null) ? (kind === 'plate' ? 0.58 : 1) : alpha;
+  const key = kind + '|' + col.getHexString() + '|' + a.toFixed(2) + '|' + (isArm ? 1 : 0);
+  const hit = MAT_CACHE.get(key);
+  if (hit) return hit;
+  const pr = STD[kind] || STD.plastic;
+  let m;
+  if (kind === 'nest'){
+    /* 载架 / 巢：哑光喷砂炭灰 ~ 阳极铝。下限提到 #2E333C~#3A404A
+       （再暗就会在浅底上糊成"死黑块"，相邻分界与卡槽全看不见），上限不过 #6b7480。 */
+    const lum = Math.min(1, Math.max(0, (col.r + col.g + col.b) / 3));
+    col = new THREE.Color(0x3a404a).lerp(new THREE.Color(0x6b7480), Math.min(1, lum * 1.25));
+    m = new THREE.MeshStandardMaterial({
+      color: col, roughness: pr.roughness, metalness: pr.metalness,
+      envMapIntensity: pr.env, side: THREE.DoubleSide,
+    });
+  } else if (kind === 'plate'){
+    // 光学级半透明聚苯乙烯：内部液体先画、depthWrite=false 让液柱从任意斜角可见
+    const tint = new THREE.Color(0xa8c6e2);           // 冷白玻璃感，别糊成一块白
+    col = col.clone().lerp(tint, 0.42);
+    m = new THREE.MeshPhysicalMaterial({
+      color: col, roughness: pr.roughness, metalness: pr.metalness,
+      clearcoat: 0.55, clearcoatRoughness: 0.1,
+      transparent: true, opacity: Math.min(a, 0.34), depthWrite: false,
+      side: THREE.FrontSide, envMapIntensity: 0.9,
+      ior: 1.49, reflectivity: 0.34,
+    });
+    m.renderOrder = 6;
+  } else if (kind === 'arm'){
+    m = new THREE.MeshStandardMaterial({
+      color: col, roughness: pr.roughness, metalness: pr.metalness,
+      envMapIntensity: pr.env, side: THREE.DoubleSide,
+    });
+  } else if (kind === 'proxy'){
+    // 代理枪头盒：原来的黄绿米褐（x3d 0.93/0.88/0.58）改成中性浅暖灰乳白，盒顶孔阵靠描边出对比
+    m = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(PROXY_SHELL), roughness: pr.roughness, metalness: pr.metalness,
+      envMapIntensity: pr.env, side: THREE.DoubleSide,
+    });
+  } else {
+    m = new THREE.MeshStandardMaterial({
+      color: col, roughness: pr.roughness, metalness: pr.metalness,
+      envMapIntensity: pr.env, side: THREE.DoubleSide,
+      transparent: a < 1, opacity: a,
+    });
+    // 机箱侧板：白色塑料大平面。浅底上不能再靠自发光托底（会发脏），
+    // 改成"白里带一点冷灰"的高粗糙度哑光面 + 轮廓线兜住边界。
+    if (/sidewall|frame wall|frame side/i.test(String(label || ''))){
+      m.color = new THREE.Color(0xe8ecf1);
+      m.roughness = 0.78; m.metalness = 0.03;
+      m.emissive = new THREE.Color(0x0a0e13);
+      m.emissiveIntensity = 0.22;
+      m.envMapIntensity = 0.75;
+    }
+  }
+  /* 方向性 AO（朝下的面压暗）：浅底对比更强，是加分项；但与真实阴影叠加后不能过黑，
+     所以强度从 0.72/0.60 收到 0.60/0.48。 */
+  withDirAO(m, kind === 'arm' ? 0.60 : 0.48);
+  MAT_CACHE.set(key, m);
+  return m;
+}
+function matFor(color, label, isArm, alpha){
+  if (WPF) return wpfMatOf(color, [0, 0, 0], 0, [0, 0, 0], (alpha == null ? 1 : alpha));
+  return studioMat(color, label, isArm, alpha);
+}
+
+/* ==================== 舞台环境（Studio 浅灰棚） ====================
+   中性浅灰竖渐变（顶部 #CCD2DD → 底部 #D7DCE6），不再是近纯白。
+   为什么比 #E4E8EE 再压一档：背景顶到 1.0 时白色机身（下机身 / 立柱 / 底梁）永远比背景暗 ——
+   明暗关系正好反过来，白机身会被衬成"暗水泥灰"。实测（ACES + 1.25 曝光）机身前立面
+   稳定落在 ~216 的明度上，背景只有压到 ~210 这一档，才能做到"机身不低于背景"。 */
+function gradientBackground(){
+  const cv = document.createElement('canvas');
+  cv.width = 8; cv.height = 512;
+  const g = cv.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, 512);
+  grd.addColorStop(0.00, '#c4cbd8');
+  grd.addColorStop(0.50, '#cbd1dc');
+  grd.addColorStop(0.80, '#d0d6e0');
+  grd.addColorStop(1.00, '#d4dae4');
+  g.fillStyle = grd; g.fillRect(0, 0, 8, 512);
+  const tex = new THREE.CanvasTexture(cv);
+  if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+// 程序化 Studio Softbox（浅灰底版）：顶部两条加宽加亮的软箱亮条 + 左右反光板 + 地平线暗带，
+// 让白色/金属件有明确的方向性高光（environmentIntensity 0.7~1.0 时是主要的"顶部亮条"来源）
+function buildStudioEnv(){
+  const W = 1024, H = 512;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0.00, '#f6f9fc');
+  grd.addColorStop(0.34, '#ffffff');
+  grd.addColorStop(0.50, '#cfd9e4');
+  grd.addColorStop(0.60, '#8e9aa9');
+  grd.addColorStop(1.00, '#5f6a77');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  const box = (x, y, w, h, col, a) => {
+    const rg = g.createRadialGradient(x + w/2, y + h/2, Math.min(w,h)*0.05,
+                                      x + w/2, y + h/2, Math.max(w,h)*0.62);
+    rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalAlpha = a; g.fillStyle = rg;
+    g.fillRect(x - w*0.4, y - h*0.4, w*1.8, h*1.8); g.globalAlpha = 1;
+  };
+  box(120, 6, 380, 150, '#ffffff', 1.0);     // 顶灯箱 1（加宽加亮）
+  box(560, 4, 350, 150, '#ffffff', 1.0);     // 顶灯箱 2
+  box(340, 10, 260, 96, '#ffffff', 0.85);    // 顶部中缝补一条亮条（顶弧高光）
+  box(14, 140, 150, 270, '#eef5ff', 0.80);   // 左反光板
+  box(870, 140, 150, 270, '#eef5ff', 0.78);  // 右反光板
+  // 正面大软箱：正立面（-Y 法线）只剩 0.38 的主光余弦，靠这块环境反射把机身正面抬亮
+  box(400, 286, 360, 210, '#ffffff', 1.0);
+  // 深色挡光板：给镜面/金属一条明确的反射边界（纯亮环境会让金属发平）
+  g.globalAlpha = 0.55; g.fillStyle = '#3c4652';
+  g.fillRect(300, 100, 150, 26); g.fillRect(700, 96, 120, 22);
+  g.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+  const pm = new THREE.PMREMGenerator(renderer);
+  pm.compileEquirectangularShader();
+  const env = pm.fromEquirectangular(tex).texture;
+  pm.dispose(); tex.dispose();
+  return env;
+}
+
+/* ==================== 场景树骨架 ==================== */
+const deck = new THREE.Group();          // 台面（所有耗材/载架）
+deck.name = 'deck';
+scene.add(deck);
+
+const ARM_CFG = {
+  liha:  { anchor: [0, 0, 0],        x0: 277.5, parkY: 460, parkZ: 240 },
+  mca96: { anchor: [9.0, 8.4, -20.0], x0: 557.3, parkY: 460, parkZ: 250 },
+  cga:   { anchor: [-0.4, 0, -34.5],  x0: 940.5, parkY: 460, parkZ: 260 },
+};
+const ARMS = new Map();       // key -> rig
+const ARM_LIST = [];
+
+function newGroup(name, parent){
+  const g = new THREE.Group();
+  g.name = name;
+  if (parent) parent.add(g);
+  return g;
+}
+
+/* --- 每条臂的嵌套骨架（父 → 子，每层只负责一个自由度） --- */
+function buildRig(key, x0, anchor){
+  const cfg = ARM_CFG[key] || { anchor: [0, 0, 0], x0: x0 || 0, parkY: 460, parkZ: 240 };
+  const rig = {key, x0: (x0 == null ? cfg.x0 : x0), anchor: new V3(anchor ? anchor[0] : cfg.anchor[0],
+             anchor ? anchor[1] : cfg.anchor[1], anchor ? anchor[2] : cfg.anchor[2]),
+             parkY: cfg.parkY, parkZ: cfg.parkZ, split: false, fingers: null};
+  rig.xAxis = newGroup(key + '_xAxis', scene);
+  if (key === 'liha'){
+    rig.yAxes = []; rig.zAxes = []; rig.tipMounts = []; rig.tips = null;
+    for (let k = 0; k < 8; k++){
+      const y = newGroup(key + '_yAxis[' + k + ']', rig.xAxis);
+      const z = newGroup(key + '_zAxis[' + k + ']', y);
+      const tm = newGroup(key + '_tipMount[' + k + ']', z);
+      rig.yAxes.push(y); rig.zAxes.push(z); rig.tipMounts.push(tm);
+    }
+  } else if (key === 'mca96'){
+    rig.yAxis = newGroup(key + '_yAxis', rig.xAxis);
+    rig.zAxis = newGroup(key + '_zAxis', rig.yAxis);
+    rig.head = newGroup(key + '_head', rig.zAxis);
+    rig.tipMount = newGroup(key + '_tipMount', rig.head);
+    rig.tipMount.position.set(rig.anchor.x, rig.anchor.y, rig.anchor.z);
+    rig.tips = null;
+  } else if (key === 'cga'){
+    rig.yAxis = newGroup(key + '_yAxis', rig.xAxis);
+    rig.zAxis = newGroup(key + '_zAxis', rig.yAxis);
+    rig.rAxis = newGroup(key + '_rAxis', rig.zAxis);
+    rig.gripperHead = newGroup(key + '_gripperHead', rig.rAxis);
+    rig.plateMount = newGroup(key + '_plateMount', rig.gripperHead);
+    rig.plateMount.position.set(rig.anchor.x, rig.anchor.y, -FINGER_DROP);
+    const fl = newGroup(key + '_fingerLeft', rig.gripperHead);
+    const fr = newGroup(key + '_fingerRight', rig.gripperHead);
+    rig.fingerLeft = fl; rig.fingerRight = fr;
+    rig.fingers = {left: fl, right: fr};
+    buildFingerBlades(rig);
+  } else {
+    rig.yAxis = newGroup(key + '_yAxis', rig.xAxis);
+    rig.zAxis = newGroup(key + '_zAxis', rig.yAxis);
+    rig.head = newGroup(key + '_head', rig.zAxis);
+  }
+  rig.split = true;
+  ARMS.set(key, rig);
+  ARM_LIST.push(rig);
+  return rig;
+}
+
+/* CGA 真假爪指：金属偏心指片（夹持点在 GRIPPER_HEAD 下方 85.35mm，闭合 85.5mm） */
+function buildFingerBlades(rig){
+  if (WPF){
+    const m = () => wpfMatOf([0.74, 0.76, 0.79]);
+    addBlade(rig, m);
+    return;
+  }
+  const mat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0xbcc8d6), metalness: 0.72, roughness: 0.26,
+    envMapIntensity: 1.45,
+  });
+  const dark = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0x5b6672), metalness: 0.7, roughness: 0.38,
+    envMapIntensity: 1.15,
+  });
+  withDirAO(mat, 0.8); withDirAO(dark, 0.8);
+  addBlade(rig, () => mat, () => dark);
+}
+function addBlade(rig, matFn, darkFn){
+  /* 偏心夹爪指片 —— 按软件本体 `Grippers\eccentricFingers.x3d` 的真实轮廓重建。
+     该文件用 4 个盒子描述一根指（实测尺寸，米→mm）：
+        _box_4 悬臂   50.0 × 11.0   (从爪头向外的横臂)
+        _box_3 立筋   10.0 × 45.5   (把横臂往下接)
+        _box_1 指体  125.0 ×  8.0   (向下伸的主指片)
+        _box_2 夹持垫 47.5 ×  8.5   (最末端、比指体再低 8mm 的垫)
+     厚度统一 5.0mm；`GripPosition.ZOffset = 0.08535 m = 85.35 mm` 正好是夹持垫底面，
+     所以夹持面就在 `-FINGER_DROP` 平面上。把「指体+垫」摆到板侧壁 ±GRIP_HALF 处、
+     横臂/立筋朝爪头，两侧合起来才读作一颗偏心夹爪，而不是原来那块光板。 */
+  const mk = (geo, mat, pos, role) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.copy(pos);
+    m.name = 'cga_fingerBlade';
+    m.userData.fingerRole = role;
+    withDirAO(m.material, 0.8);
+    return m;
+  };
+  // 指片内侧面 = ±GRIP_HALF(42.75)，外侧面 = ±(GRIP_HALF+FINGER_T)(47.25)
+  // → 闭合总宽 94.5 mm（≤95 槽距）。
+  const YC = GRIP_HALF + FINGER_T / 2;
+  const TOP = -34.5;                       // 指体上端（爪头下沿）
+  const BOT = -FINGER_DROP;                // -85.35，夹持面
+  const bladeLen = TOP - BOT;              // 50.85
+  const PAD_W = 30, PAD_H = 8.5;           // 夹持垫宽度 / 高度（高度取文件里的 8.5）
+  for (const sign of [-1, 1]){
+    const grp = sign < 0 ? rig.fingerLeft : rig.fingerRight;
+    const mat = matFn();                   // 阳极氧化铝（主体）
+    const dark = darkFn ? darkFn() : matFn();
+    // ① 指体：厚 FINGER_T，从爪头下沿一直伸到夹持面
+    grp.add(mk(new THREE.BoxGeometry(PAD_W, FINGER_T, bladeLen), mat,
+               new V3(0.4, sign * YC, (TOP + BOT) / 2), 'blade'));
+    // ② 夹持垫：包住指体最下段（四边各凸 0.2mm），深色橡胶，不额外侵占板侧间隙
+    grp.add(mk(new THREE.BoxGeometry(PAD_W - 2, FINGER_T + 0.4, PAD_H), dark,
+               new V3(0.4, sign * YC, BOT + PAD_H / 2 + 0.8), 'pad'));
+    // ③ 立筋：把指体上端往爪头方向接回去（文件里 _box_3，10 宽 × 45.5 高）
+    grp.add(mk(new THREE.BoxGeometry(PAD_W, 10, 20), dark,
+               new V3(0.4, sign * (YC - 5.2), TOP + 4), 'riser'));
+    // ④ 悬臂：从爪头水平伸出的横臂（文件里 _box_4，50 × 11），走在板面之上
+    grp.add(mk(new THREE.BoxGeometry(PAD_W + 6, 16, 9), mat,
+               new V3(0.4, sign * (GRIP_HALF - 6), TOP + 9), 'arm'));
+  }
+}
+
+/* ==================== 姿态（唯一写坐标的地方） ==================== */
+function parkArm(rig){
+  rig.xAxis.position.set(rig.x0, 0, 0);
+  if (rig.key === 'liha'){
+    for (let k = 0; k < 8; k++){
+      rig.yAxes[k].position.set(0, rig.parkY + (3.5 - k) * CH_PITCH, 0);
+      rig.zAxes[k].position.set(0, 0, rig.parkZ);
+    }
+  } else if (rig.key === 'cga'){
+    rig.yAxis.position.set(0, rig.parkY, 0);
+    rig.zAxis.position.set(0, 0, rig.parkZ);
+    rig.rAxis.rotation.z = 0;
+    setFingers(rig, 1);
+  } else {
+    rig.yAxis.position.set(0, rig.parkY, 0);
+    rig.zAxis.position.set(0, 0, rig.parkZ);
+  }
+}
+function setFingers(rig, open){
+  if (!rig.fingers) return;
+  rig.fingerLeft.position.y = -open * FINGER_OPEN;
+  rig.fingerRight.position.y = open * FINGER_OPEN;
+}
+function poseArm(rig, f, mountZ){
+  const a = rig.anchor;
+  if (rig.key === 'liha'){
+    rig.xAxis.position.set(f.tx - a.x, 0, 0);          // X 层：只动 X
+    const mask = f.ch_mask && f.ch_mask.length ? f.ch_mask : null;
+    for (let k = 0; k < 8; k++){
+      const yWorld = (f.ys && f.ys[k] != null)
+        ? f.ys[k]
+        : (f.ty + (3.5 - k) * CH_PITCH);
+      rig.yAxes[k].position.set(0, yWorld - a.y, 0);   // Y 层：只动 Y
+      const active = !mask || mask.indexOf(k) >= 0;
+      rig.zAxes[k].position.set(0, 0, (active ? mountZ : mountZ + RETRACT) - a.z);
+    }
+  } else if (rig.key === 'mca96'){
+    rig.xAxis.position.set(f.tx - a.x, 0, 0);
+    rig.yAxis.position.set(0, f.ty - a.y, 0);
+    rig.zAxis.position.set(0, 0, mountZ - a.z);        // mountZ 已含 tipLen
+  } else if (rig.key === 'cga'){
+    rig.xAxis.position.set(f.tx - a.x, 0, 0);
+    rig.yAxis.position.set(0, f.ty - a.y, 0);
+    // 爪指夹持点（plateMount）在 GRIPPER_HEAD 原点下方 85.35mm，故头体要抬到 tz + 85.35
+    rig.zAxis.position.set(0, 0, f.tz + FINGER_DROP);
+    rig.rAxis.rotation.z = 0;
+    setFingers(rig, (f.grip_open == null ? 1 : f.grip_open));
+  } else {
+    rig.xAxis.position.set(f.tx - a.x, 0, 0);
+    rig.yAxis.position.set(0, f.ty - a.y, 0);
+    rig.zAxis.position.set(0, 0, mountZ - a.z);
+  }
+  rig.xAxis.updateWorldMatrix(true, true);
+}
+
+/* ==================== 三臂逐帧位姿（新契约 frames[i].arms） ====================
+   arms[k].x / .y / .z = 该臂**吸头锚点的世界坐标（mm）**，语义与顶层 tx/ty/tz 一致。
+   arms[k].nozzle_z   = 该臂**喷嘴（Z 轴下端 / 枪头座）的世界 Z**。
+     为什么不自己算 z + tip_len：tz 的语义随动作而变 —— get_tips 时 tz 就是喷嘴
+     （下探到盒内 ZMax），吸/排/混匀/移动时 tz 是枪头尖端。后端已经把取头后的抬起、
+     丢头前的下探做成 z_off 0↔tip_len 的连续过渡，前端直接用 nozzle_z 就不会在
+     取/丢头那一帧瞬跳一个枪头长度。
+   后端（tools/stage.py 的 arm_dispatch，ramp=8 帧）已经把换臂过渡平滑好了，
+   前端只做"按帧直接赋值"，绝不再叠加任何插值 / 缓动，否则会出现滞后与抖动。 */
+function poseArmArms(rig, f, A, activeKey){
+  if (!A || !isFinite(A.x) || !isFinite(A.y) || !isFinite(A.z)){ parkArm(rig); return; }
+  const a = rig.anchor;
+  const isExec = (f.arm === rig.key) || (!f.arm && rig.key === activeKey);
+  // 喷嘴 Z：优先用后端给的逐臂 nozzle_z；老数据没有再退回 z + tip_len
+  const tipLift = (isExec && f.has_tips && f.tip_len > 0) ? +f.tip_len : 0;
+  const nozzleZ = isFinite(A.nozzle_z) ? +A.nozzle_z : (A.z + tipLift);
+  rig.xAxis.position.set(A.x - a.x, 0, 0);               // X 层：只动 X
+  if (rig.key === 'liha'){
+    const mask = (isExec && f.ch_mask && f.ch_mask.length) ? f.ch_mask : null;
+    const zWorld = nozzleZ;
+    for (let k = 0; k < 8; k++){
+      const yWorld = (isExec && f.ys && f.ys[k] != null)
+        ? f.ys[k]
+        : (A.y + (3.5 - k) * CH_PITCH);                  // 8 通道按 CH_PITCH 拉开
+      rig.yAxes[k].position.set(0, yWorld - a.y, 0);     // Y 层：只动 Y
+      const active = !mask || mask.indexOf(k) >= 0;
+      rig.zAxes[k].position.set(0, 0, (active ? zWorld : zWorld + RETRACT) - a.z);
+    }
+  } else if (rig.key === 'cga'){
+    rig.yAxis.position.set(0, A.y - a.y, 0);
+    // 爪指夹持点（plateMount）在 GRIPPER_HEAD 原点下方 85.35mm → 头体抬到 nozzle_z + FINGER_DROP
+    rig.zAxis.position.set(0, 0, nozzleZ + FINGER_DROP);
+    rig.rAxis.rotation.z = 0;
+    if (f.grip_open != null) setFingers(rig, f.grip_open);
+  } else {
+    rig.yAxis.position.set(0, A.y - a.y, 0);
+    rig.zAxis.position.set(0, 0, nozzleZ - a.z);
+  }
+  rig.xAxis.updateWorldMatrix(true, true);
+}
+
+/* 老时间轴（frames[i].arms 缺失）回落：只有执行臂动、其余臂停泊，且只告警一次 */
+let armsWarned = false;
+function warnNoArms(){
+  if (armsWarned) return;
+  armsWarned = true;
+  console.warn('timeline.frames[i].arms 缺失 → 回落到旧逻辑（只有执行臂动，' +
+               '其余两条臂停在停泊位，可能出现臂间穿模）。' +
+               '请用 tools/stage.py 重新生成时间轴以获得三臂避让调度。');
+}
+
+/* ==================== 枪头（真父子挂接） ==================== */
+const TIP_PROFILES = {
+  1000: { collar: 5.3, neck: 4.7, mid: 2.35, tip: 0.75 },
+  200:  { collar: 4.4, neck: 3.9, mid: 1.95, tip: 0.62 },
+  50:   { collar: 4.2, neck: 3.7, mid: 1.85, tip: 0.58 },
+};
+function tipProfileFor(len){
+  if (len >= 80) return TIP_PROFILES[1000];
+  if (len >= 48) return TIP_PROFILES[200];
+  return TIP_PROFILES[50];
+}
+const TIP_GEO = new Map();
+function tipGeometry(len){
+  const key = Math.round(len * 10);
+  const hit = TIP_GEO.get(key);
+  if (hit) return hit;
+  const p = tipProfileFor(len);
+  // 归一化高度 0（安装领圈）→ 1（尖口），Lathe 的 +Y 之后旋转成 -Z
+  const pts = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(p.collar * 0.72, 0.0),
+    new THREE.Vector2(p.collar, 0.012),
+    new THREE.Vector2(p.collar, 0.052),          // 安装领圈
+    new THREE.Vector2(p.neck, 0.062),
+    new THREE.Vector2(p.neck, 0.092),            // 滤芯环
+    new THREE.Vector2(p.mid * 1.02, 0.13),
+    new THREE.Vector2(p.mid * 0.86, 0.42),
+    new THREE.Vector2(p.mid * 0.55, 0.72),
+    new THREE.Vector2(p.tip * 1.25, 0.94),
+    new THREE.Vector2(p.tip, 1.0),
+    new THREE.Vector2(0.0, 1.0),
+  ];
+  const g = new THREE.LatheGeometry(pts, 22);
+  g.rotateX(-Math.PI / 2);                        // +Y → -Z：从挂点向下延伸
+  g.scale(1, 1, len);                             // 拉成真实长度 tip_len
+  g.computeVertexNormals();
+  TIP_GEO.set(key, g);
+  return g;
+}
+let TIP_MAT = null, TIP_LIQ_MAT = null, TIP_MEN_MAT = null, TIP_RIM_MAT = null;
+function tipMaterials(){
+  if (WPF){
+    if (!TIP_MAT){
+      TIP_MAT = wpfMatOf([0.86, 0.90, 0.94], [0, 0, 0], 0, [0, 0, 0], 0.55);
+      TIP_LIQ_MAT = wpfMatOf([0.12, 0.52, 0.85], [0, 0, 0], 0, [0, 0, 0], 0.9);
+      TIP_MEN_MAT = wpfMatOf([0.55, 0.82, 1.0], [0, 0, 0], 0, [0, 0, 0], 0.95);
+    }
+    return;
+  }
+  if (TIP_MAT) return;
+  /* 枪头外壳：半透但不"洗白"—— opacity 从 0.52 收到 0.42，
+     这样下段 13.6mm 的液柱（96 通道 MCA96）能透过管壁读出颜色。 */
+  TIP_MAT = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(0xb9d2e6), roughness: 0.12, metalness: 0.0,
+    clearcoat: 0.9, clearcoatRoughness: 0.14,
+    transparent: true, opacity: 0.42, depthWrite: false,
+    side: THREE.DoubleSide, envMapIntensity: 1.5, ior: 1.5,
+    depthTest: true,
+  });
+  TIP_MAT.renderOrder = 7;
+  /* 枪头液柱：稳定饱和钴蓝 #1E7CE0~#2894F0（原来是接近荧光青的 0x0ea5e9 + 高自发光，
+     在浅底上像不透明发光塑料柱）；自发光只留一点点，明度靠液体本身的高饱和色 + 液面高光。 */
+  TIP_LIQ_MAT = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0x1e7ce0), roughness: 0.08, metalness: 0.0,
+    transparent: false, depthWrite: true,
+    emissive: new THREE.Color(0x0d3f86), emissiveIntensity: 0.22,
+    envMapIntensity: 1.2, depthTest: true,
+  });
+  TIP_LIQ_MAT.renderOrder = 4;
+  // 液面：亮钴蓝高光面（不是纯白发光片），头顶光打上去就是一道弯月面高光
+  TIP_MEN_MAT = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0xa8d0f8), roughness: 0.08, metalness: 0.0,
+    emissive: new THREE.Color(0x2f6fbe), emissiveIntensity: 0.30,
+    transparent: false, depthWrite: true, side: THREE.DoubleSide,
+  });
+  TIP_MEN_MAT.renderOrder = 5;
+  TIP_RIM_MAT = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0xdfeaf6), roughness: 0.3, metalness: 0.12,
+    transparent: false, depthWrite: true, side: THREE.DoubleSide,
+    envMapIntensity: 1.1,
+  });
+  TIP_RIM_MAT.renderOrder = 6;
+}
+function makeTip(len, capacity){
+  tipMaterials();
+  const g = new THREE.Group();
+  g.name = 'tip';
+  const body = new THREE.Mesh(tipGeometry(len), TIP_MAT);
+  body.name = 'tip_body';
+  body.renderOrder = 7;
+  g.add(body);
+  // 不透明安装领圈 + 尖口环：让半透明枪头在任何背景下都有清晰轮廓
+  const p0 = tipProfileFor(len);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(p0.collar * 1.04, p0.collar * 1.02, 3.2, 18, 1, true),
+                                TIP_RIM_MAT || TIP_MAT);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.z = -1.4;
+  collar.renderOrder = 6;
+  g.add(collar);
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(p0.tip * 1.5, p0.tip * 1.5, 2.2, 12),
+                                TIP_RIM_MAT || TIP_MAT);
+  nozzle.rotation.x = Math.PI / 2;
+  nozzle.position.z = -len + 1.1;
+  nozzle.renderOrder = 6;
+  g.add(nozzle);
+  const liq = new THREE.Group();
+  liq.name = 'tip_liquid';
+  const p = tipProfileFor(len);
+  const usable = len * 0.74;
+  const col = new THREE.Mesh(cylGeo(), TIP_LIQ_MAT);
+  col.scale.set(p.mid * 0.72, p.mid * 0.72, 1);
+  col.position.z = 0;
+  liq.add(col);
+  const men = new THREE.Mesh(discGeo(), TIP_MEN_MAT);
+  men.scale.set(p.mid * 0.76, p.mid * 0.76, 1);
+  liq.add(men);
+  liq.position.z = -len + 1.0;
+  liq.userData = {col, men, usable, capacity, radius: p.mid * 0.72};
+  liq.visible = false;
+  g.add(liq);
+  g.userData = {body, liq, len, capacity};
+  return g;
+}
+let _cylGeo = null, _discGeo = null;
+function cylGeo(){
+  if (!_cylGeo){
+    _cylGeo = new THREE.CylinderGeometry(1, 1, 1, 14, 1, false);
+    _cylGeo.translate(0, 0.5, 0);
+    _cylGeo.rotateX(Math.PI / 2);       // 轴向 +Y → +Z，底面在 0
+  }
+  return _cylGeo;
+}
+function discGeo(){
+  if (!_discGeo) _discGeo = new THREE.CircleGeometry(1, 18);
+  return _discGeo;
+}
+function setTipLiquid(tip, volUl){
+  const liq = tip.userData.liq;
+  const cap = tip.userData.capacity || 1000;
+  // 锥形枪头：液柱高度按圆锥体积反算（h ∝ vol^(1/3)，用 0.42 的经验指数更接近真实观感）
+  const ratio = clamp01(volUl / cap);
+  const h = (ratio <= 0 ? 0 : Math.pow(ratio, 0.42)) * liq.userData.usable;
+  if (h < 0.3){ liq.visible = false; return; }
+  liq.visible = true;
+  liq.userData.col.scale.z = h;
+  liq.userData.men.position.z = h;
+}
+function tipCapacityOf(type){
+  const s = String(type || '');
+  const m = s.match(/(\d+)\s*ul/i);
+  if (m) return +m[1];
+  return 1000;
+}
+
+/* ==================== 载架 / 耗材 / 液体 ==================== */
+const byUid = new Map();          // uid -> {group, origin, base, meshes, label}
+const byLabel = new Map();        // label -> [mesh]
+const labelPos = new Map();
+let nodesCount = 0, trisCount = 0;
+let shellMesh = null, shellLower = null, shellUpper = null;
+let shellMode = 0;                // 0 透视 1 实体 2 隐藏
+
+const moveUids = new Set();
+
+/* ==================== 时间轴 ==================== */
+let timeline = null;
+let frames = [], preFrames = [], moves = [];
+let curFrame = 0, playing = false;
+let armsMode = 'legacy';           // 'arms' = 按 frames[].arms 驱动三臂；'legacy' = 老时间轴回落
+const liquidPlates = [];          // {uid,label,group,origin,rows,cols,...,wells:[]}
+const tipOps = [];
+/* 后端交付的真机梯形速度曲线参数（timeline.motion_params）：
+   {x/y/z:{v_max,a_max,source}, arm, profile:'trapezoid', fps, per_arm:{...}, source}
+   HUD 的「速度」读数要显示"当前帧 v / 该段主导轴 v_max"，这里的 v_max 就是真机配置值。 */
+let motionParams = null;
+let frameAxis = [];               // frameAxis[i] = 'x'|'y'|'z'：该帧运动的主轴（HUD v_max 用）
+/* 丢枪头「落进废液槽」的一次性掉落副本（帧驱动，见 updateTipFall） */
+const FALL_FRAMES = 14;           // 掉落动画帧数（@24fps ≈ 0.58 s）
+const FALL_G = 1200;              // mm/s²，视觉落体加速度（见 updateTipFall 注释）
+let tipFallKey = null;            // 当前生效的掉落事件 key（幂等重建用）
+let tipFallCopies = [];           // 当前挂在 scene 上的掉落副本 [{grp,len,z0,floorZ}]
+const tipFallCache = new Map();   // key -> 副本组（反复拖动时间轴不重复建几何）
+
+/* ==================== 相机控制 ==================== */
+let viewMode = 'overview';        // overview | front | top | work | follow
+let workSnap = false;
+let sceneBox = new THREE.Box3(new V3(-1000, -400, -200), new V3(1000, 600, 900));
+
+function applyFov(){
+  const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
+  if (WPF){ camera.aspect = aspect; camera.fov = 2 * Math.atan(Math.tan(HFOV_DEG * Math.PI / 360) / aspect) * 180 / Math.PI; }
+  else { camera.aspect = aspect; camera.fov = viewMode === 'work' ? 30 : STUDIO_FOV; }
+  camera.updateProjectionMatrix();
+}
+function sceneRadius(){
+  const sz = sceneBox.getSize(new V3());
+  return Math.max(600, sz.length() * 0.5);
+}
+/* 把包围盒装进画面所需要的最小距离（水平/竖直各算一次取大） */
+function fitDistance(box, k){
+  const sz = box.getSize(new V3());
+  const vfov = THREE.MathUtils.degToRad(camera.fov);
+  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * Math.max(0.6, camera.aspect));
+  const halfW = Math.max(sz.x, sz.y * 1.15) * 0.5;
+  const halfH = Math.max(sz.z, Math.min(sz.x, sz.y) * 0.9) * 0.56;
+  return Math.max(halfW / Math.tan(hfov / 2), halfH / Math.tan(vfov / 2)) * (k == null ? 1.02 : k);
+}
+/* 精确取景：二分搜索相机距离，使包围盒 8 个角全部落在 NDC ±0.94 内 */
+function fitCamera(box, dir, target, margin){
+  const m = margin == null ? 0.94 : margin;
+  const c = target || box.getCenter(new V3());
+  const d = dir.clone().normalize();
+  const corners = [];
+  for (let i = 0; i < 8; i++){
+    corners.push(new V3(i & 1 ? box.max.x : box.min.x,
+                        i & 2 ? box.max.y : box.min.y,
+                        i & 4 ? box.max.z : box.min.z));
+  }
+  const probe = new V3();
+  const test = (dist) => {
+    camera.position.copy(c).addScaledVector(d, dist);
+    camera.up.set(0, 0, 1);
+    camera.lookAt(c);
+    camera.updateMatrixWorld(true);
+    for (const p of corners){
+      probe.copy(p).project(camera);
+      if (Math.abs(probe.x) > m || Math.abs(probe.y) > m) return false;
+    }
+    return true;
+  };
+  let lo = 120, hi = 26000;
+  if (!test(hi)) { camera.position.copy(c).addScaledVector(d, hi); controls.target.copy(c); camera.lookAt(c); controls.update(); return hi; }
+  for (let i = 0; i < 34; i++){
+    const mid = (lo + hi) / 2;
+    if (test(mid)) hi = mid; else lo = mid;
+  }
+  camera.position.copy(c).addScaledVector(d, hi);
+  controls.target.copy(c);
+  camera.lookAt(c);
+  controls.update();
+  return hi;
+}
+function setView(kind){
+  viewMode = kind;
+  followMode = (kind === 'follow');
+  workView = (kind === 'work');
+  workSnap = true;
+  document.querySelectorAll('#bar [data-view]').forEach(b => {
+    b.classList.toggle('on', b.dataset.view === kind);
+  });
+  applyFov();
+  const c = sceneBox.getCenter(new V3());
+  c.z = (sceneBox.min.z + sceneBox.max.z) * 0.5;
+  const DIRS = {
+    overview: new V3(0.44, -1.0, 0.40),
+    front:    new V3(0.0, -1.0, 0.13),
+    top:      new V3(0.12, -0.15, 1.0),
+  };
+  if (kind === 'work' || kind === 'follow'){ workCamera(true); return; }
+  const dir = (DIRS[kind] || DIRS.overview).clone().normalize();
+  camera.up.set(0, 0, 1);
+  if (kind === 'top') camera.up.set(0, 1, 0);
+  setShadowFocus(null);          // 离开作业特写：阴影视锥恢复整机
+  if (kind === 'overview'){
+    // 全景：FOV 30° + 俯角 21° + 右侧留白 + 构图右移（避开左上/右上浮窗）
+    overviewFit();
+    return;
+  }
+  fitCamera(sceneBox, dir, c, 0.88);
+  if (kind === 'top'){
+    camera.up.set(0, 1, 0);
+    controls.target.copy(c);
+    camera.lookAt(c);
+    controls.update();
+  }
+}
+let followMode = false, workView = false;
+let curOwnBox = null;   // 当前帧所属耗材的世界包围盒（作业特写取景用，逐帧算一次）
+let curOwnRoot = null;  // 当前帧所属耗材的 Group（视线判定："是不是被拍的那一组"）
+
+/* ==================== 作业特写取景：按包围盒取景 + 视线可达性 ====================
+   旧版是"猜参数"：固定 workDistance()×zoom + 固定 3/4 方向，既不看"被拍的东西多大"，
+   也不看"视线会不会被挡住"。两类画面必然翻车：
+     · 96 通道取枪头：HEAD 是 200×149×210 的大块正压在托盘上方，510mm 的固定距离拍过去，
+       它的深色侧壁占满画面左 2/3，托盘与 96 根枪头全被吞掉；
+     · 废液槽丢枪头：槽是 32×80×265 的贯通管，固定方向正好从 CGA / LiHa 立柱附近穿过，
+       拉远 + 抬头之后相机站到 CGA 的 X 轴壳体边上 —— 拍出来是一堵灰墙。
+   新版三步：
+     1) 主体盒 = 当前耗材 ∪ 执行臂"下段" ∪ 喷嘴点 ∪ 枪头尖端（∪ 掉落中的枪头）。
+        "下段" = 该臂 zAxes[] / head / gripperHead 的世界包围盒**在 Z 上切一段**
+        （从枪头尖端往上，最多到喷嘴 + band）：LiHa 80mm、MCA96 只取 HEAD 底部 130mm、
+        CGA 整个爪头 —— 绝不把整条立柱 / 整块 HEAD 算进来，否则取景永远被拉到 800mm 以外。
+        贯通槽 / 深井（竖向 >> 开口）额外把耗材盒的下沿掐到"工作液面 − 20mm"。
+     2) 距离 = 让主体盒**最大边**占画面高度 WORK_FRAC（与 flyToBox 同一套算法 dist=(big/k)/2tan(fov/2)），
+        clamp 320..1500；贯通槽再留 24% 余量。FOV 用当前 camera.fov（作业特写 30°，这里不碰 FOV）。
+        视线中心 = **作业点**（喷嘴/夹持点 与 耗材顶面 的中点），不取几何中心（否则作业本体沉到画面下半部）。
+     3) 视线可达性（LOS）：相机 → 目标打一条射线，最近的非"忽略项"命中若不是主体，
+        就认为被挡 → 依次 ①抬高仰角 18° ②再抬 18° ③拉远 20% 并侧移 14°，取第一个没被挡的；
+        全被挡就取"最接近俯视"的那个候选（宁可俯视也别怼在墙上）。贯通槽另加一条硬条件：
+        视线必须从顶面开口进入（losDeepOk），否则看到的永远是外墙。
+    "忽略项"（不算遮挡）：描边 LineSegments（userData.isOutline）、接触阴影贴片 __contact、
+    标尺 __ruler、地面 __ground、透明顶罩 / 外壳 shell*、Plexiglas / lid / cover。
+    另外相机候选位一律不许落在任何耗材包围盒内（camInsideLabware，钻模 = 画面全是内壁）。
+    性能：workCamera 每帧都跑（跟随要平滑），但**重新规划**只在帧变化 / 需要立即到位时发生；
+    LOS 一轮最多 4 条射线，逐帧播放（帧步进 < 4）方向沿用上一次的结果，不重复打射线。 */
+const WORK_FRAC = 0.62;              // 主体盒最大边占画面高度的比例（flyToBox 用的是 0.50）
+const WORK_DMIN = 320, WORK_DMAX = 1500;
+const WORK_AZ0 = Math.atan2(0.30, 0.86);            // 前上方 3/4 角（沿用旧版方向，保住观感）
+const WORK_EL0 = Math.atan2(0.40, Math.hypot(0.30, 0.86));
+const WORK_AZC = Math.atan2(0.34, 0.80);            // 搬板（CGA 夹爪）略高一点
+const WORK_ELC = Math.atan2(0.48, Math.hypot(0.34, 0.80));
+const WORK_EL_STEP = Math.PI / 10;                  // 18°
+const WORK_AZ_SIDE = Math.PI * 0.078;               // 14°（第 3 轮的侧移）
+const LOS_NEAR = 0.5;                               // 命中距离 < 0.5×视距 = 贴在主体外壁上
+let workPlan = null;
+
+/* 视线检测里"不算遮挡"的东西：描边线、接触阴影贴片、标尺 / 地面、透明顶罩与外壳 */
+function losIgnored(o){
+  if (!o || o.visible === false) return true;
+  const u = o.userData || {};
+  if (u.isOutline || u.isLosIgnore) return true;
+  if (o.isLine || o.isLineSegments || o.isSprite) return true;
+  const n = String(o.name || '');
+  if (n === '__ruler' || n === '__ground' || n === '__contact') return true;
+  if (/^shell/i.test(n) || /plexiglas|^lid|_lid|cover/i.test(n)) return true;
+  return false;
+}
+/* 命中对象是否属于"被拍的那一组"（当前耗材 / 该臂下段 / 掉落中的枪头） */
+function losIsSubject(o, roots){
+  let p = o;
+  for (let i = 0; p && i < 64; i++, p = p.parent){
+    if (roots.indexOf(p) >= 0) return true;
+    if (p === scene) break;
+  }
+  return false;
+}
+/* 该臂"下段"的世界盒：只取 Z ∈ [zLo, zHi] 那一层，不把整条立柱算进来 */
+function armLowerBox(rig, zLo, zHi){
+  if (!rig) return null;
+  const t = new THREE.Box3();
+  const add = (o) => {
+    if (!o) return;
+    const b = new THREE.Box3().setFromObject(o);
+    if (!b.isEmpty()) t.union(b);
+  };
+  if (rig.key === 'liha'){ for (const z of rig.zAxes) add(z); }
+  else if (rig.key === 'mca96'){ add(rig.head); }
+  else if (rig.key === 'cga'){ add(rig.gripperHead); }
+  else { add(rig.head || rig.zAxis); }
+  if (t.isEmpty()) return null;
+  if (zLo != null) t.min.z = Math.max(t.min.z, zLo);
+  if (zHi != null) t.max.z = Math.min(t.max.z, zHi);
+  if (t.max.z - t.min.z < 1) return null;
+  return t;
+}
+/* 取景主体：{box, roots, nozzleZ, zTip}（不含方向 / 距离） */
+function workSubject(f){
+  const key = f.arm || (timeline && timeline.meta && timeline.meta.arm_executes) || 'liha';
+  const rig = ARMS.get(key) || null;
+  const A = (f.arms && f.arms[key]) || null;
+  const nozzleZ = (A && isFinite(A.nozzle_z)) ? +A.nozzle_z : (+f.tz || 0);
+  const tipLen = (f.has_tips && f.tip_len > 0) ? +f.tip_len : 0;
+  const zTip = nozzleZ - tipLen;
+  const px = (A && isFinite(A.x)) ? +A.x : (+f.tx || 0);
+  const py = (A && isFinite(A.y)) ? +A.y : (+f.ty || 0);
+  const box = new THREE.Box3();
+  const roots = [];
+  // ① 当前耗材（随搬板一起动的真实位置）；贯通槽 / 深井只框"工作液面以上"那一段
+  let ownTop = null, deep = false, ownBox = null;
+  if (curOwnBox && !curOwnBox.isEmpty()){
+    const raw = curOwnBox.clone();
+    // 只有"正在它上面作业"时才算主体：搬运途中 own 是**目标**耗材（离吸头几百毫米），
+    // 把它算进来会把镜头一路拽到 900mm 外（且 own 一变距离就跳），那种帧只跟手臂。
+    const mg = 40 + 0.25 * Math.max(raw.max.x - raw.min.x, raw.max.y - raw.min.y, 1);
+    const near = px >= raw.min.x - mg && px <= raw.max.x + mg &&
+                 py >= raw.min.y - mg && py <= raw.max.y + mg;
+    if (near){
+      ownTop = raw.max.z;
+      // 贯通槽 / 深井：竖向尺寸远大于开口 → 只能从顶面开口看进去（见 losDeepOk），
+      // 且只框"工作面以上"那一段（否则 265mm 的通管连桌面以下一起框进来）
+      const fs = Math.max(raw.max.x - raw.min.x, raw.max.y - raw.min.y, 1);
+      deep = (raw.max.z - raw.min.z) > 1.3 * fs;
+      const b = raw.clone();
+      if (deep) b.min.z = Math.min(Math.max(b.min.z, zTip - 20), b.max.z - 2);
+      if (b.max.z - b.min.z >= 1){ box.union(b); if (curOwnRoot) roots.push(curOwnRoot); }
+      ownBox = b;
+    }
+  }
+  // ② 执行臂下段：band = min(带宽, 该层高度)
+  //    （LiHa 的 Z 轴层高 ~470mm → 只取喷嘴以上 80mm；MCA96 的 head 层 210mm → 只取 HEAD 底部 130mm）
+  const layer = rig ? (rig.key === 'liha' ? rig.zAxes[0]
+                     : (rig.key === 'mca96' ? rig.head : rig.gripperHead)) : null;
+  if (rig && layer){
+    const full = new THREE.Box3().setFromObject(layer);
+    const layerH = full.isEmpty() ? 0 : (full.max.z - full.min.z);
+    // 只取"有意义的一段"：LiHa 取喷嘴以上 80mm；MCA96 取 HEAD 底部以上 130mm（不是整块 210mm 的 HEAD，
+    // 否则取景永远被这块大铁拉到 800mm 以外，托盘与枪头全都变成小点）；CGA 取整个爪头
+    const band = Math.min(rig.key === 'liha' ? 80 : (rig.key === 'mca96' ? 130 : 300), layerH);
+    const ab = armLowerBox(rig, zTip - 20, nozzleZ + band);
+    if (ab && !ab.isEmpty()){
+      box.union(ab);
+      if (rig.key === 'liha'){ for (const z of rig.zAxes) roots.push(z); }
+      else if (rig.key === 'mca96'){ if (rig.head) roots.push(rig.head); }
+      else if (rig.gripperHead) roots.push(rig.gripperHead);
+      if (rig.fingers) roots.push(rig.fingers.left, rig.fingers.right);
+    }
+  }
+  // ③ 喷嘴点 / 枪头尖端（保证"接触点"一定在画面里）
+  box.expandByPoint(new V3(px, py, nozzleZ));
+  box.expandByPoint(new V3(px, py, zTip));
+  // ④ 正在掉进废液槽的枪头（掉落副本挂在 scene 上，不在耗材组里）
+  for (const c of tipFallCopies){
+    if (!c.grp || c.grp.visible === false) continue;
+    const b = new THREE.Box3().setFromObject(c.grp);
+    if (!b.isEmpty()){ box.union(b); roots.push(c.grp); }
+  }
+  if (box.isEmpty()) return null;
+  return {box, roots, nozzleZ, zTip, deep, ownTop, ownBox};
+}
+/* 相机候选位：az 方位（0 = 正前方 −Y），el 仰角 */
+function workCand(tgt, dist, az, el){
+  const ce = Math.cos(el);
+  return tgt.clone().add(new V3(Math.sin(az) * ce, -Math.cos(az) * ce, Math.sin(el))
+                           .multiplyScalar(dist));
+}
+/* 相机是否钻进了某件耗材的盒子里（钻模 = 画面全是内壁，等于白拍） */
+function camInsideLabware(p){
+  for (const g of deck.children){
+    if (g.visible === false) continue;
+    const b = new THREE.Box3().setFromObject(g);
+    if (b.isEmpty()) continue;
+    if (b.containsPoint(p)) return g.name || '?';
+  }
+  return null;
+}
+const _losRay = new THREE.Raycaster();
+const _losFrom = new V3(), _losDir = new V3();
+/* 视线是否通：返回 {ok, hit:{name, t}}；命中主体且不是"贴着内壁"才算通 */
+function losCheck(cand, tgt, roots){
+  _losFrom.copy(cand);
+  _losDir.copy(tgt).sub(cand);
+  const len = _losDir.length();
+  if (!(len > 1)) return {ok: true, hit: null};
+  _losDir.multiplyScalar(1 / len);
+  _losRay.set(_losFrom, _losDir);
+  _losRay.near = 1;
+  _losRay.far = len * 1.02;
+  const hits = _losRay.intersectObjects(scene.children, true);
+  window.__workRays = (window.__workRays || 0) + 1;   // 统计用：LOS 射线次数（不参与逻辑）
+  for (const h of hits){
+    if (losIgnored(h.object)) continue;
+    let lbl = h.object.name || '';
+    if (!lbl){
+      let p = h.object.parent;
+      while (!lbl && p && p !== scene){ lbl = p.name || ''; p = p.parent; }
+    }
+    if (losIsSubject(h.object, roots) && h.distance >= len * LOS_NEAR) return {ok: true, hit: null};
+    return {ok: false, hit: {name: lbl || h.object.type, t: +h.distance.toFixed(1)}};
+  }
+  return {ok: true, hit: null};       // 一条都没打中（目标在开口里 / 在物体内部）
+}
+/* 贯通槽 / 深井：视线必须从耗材**顶面开口**进去（否则看到的永远是外墙，这就是"一堵灰墙"）。
+   判据：相机→目标这条线穿过 z = 顶面 的那个点，落在顶面的 XY footprint 内。 */
+function losDeepOk(cand, tgt, sub){
+  if (!sub.deep || !sub.ownTop || !sub.ownBox) return true;
+  const dz = cand.z - sub.ownTop;
+  const span = cand.z - tgt.z;
+  if (!(span > 1) || dz <= 0) return false;          // 相机不在顶面之上 → 看不到里面
+  const t = dz / span;
+  if (!(t > 0 && t < 1)) return false;
+  const x = cand.x + (tgt.x - cand.x) * t;
+  const y = cand.y + (tgt.y - cand.y) * t;
+  // 开口留一点容差：代理体的顶面本来就比真实孔口小一圈，且枪头/柱塞就立在口沿内侧
+  const tol = 0.18 * Math.max(sub.ownBox.max.x - sub.ownBox.min.x,
+                               sub.ownBox.max.y - sub.ownBox.min.y, 1);
+  return x >= sub.ownBox.min.x - tol && x <= sub.ownBox.max.x + tol &&
+         y >= sub.ownBox.min.y - tol && y <= sub.ownBox.max.y + tol;
+}
+/* 规划一次取景：主体盒 → 目标 → 距离 → 方向（含 LOS 校正） */
+function workPlanFor(f, prev, relos){
+  const carry = (f.arm === 'cga');
+  window.__workPlans = (window.__workPlans || 0) + 1;    // 统计用：取景规划次数
+  const _t0 = performance.now();                          // 统计用：规划耗时
+  const sub = workSubject(f);
+  if (!sub) return prev;
+  const box = sub.box;
+  const sz = box.getSize(new V3());
+  const big = Math.max(sz.x, sz.y, sz.z, 1);
+  const vfov = THREE.MathUtils.degToRad(camera.fov || 30);
+  // 贯通槽 / 深井多留 20% 余量：槽口只有 32×80，贴太近就只剩"一根本柱"，看不出是槽
+  const frac = sub.deep ? WORK_FRAC * 0.76 : WORK_FRAC;
+  let dist = (big / frac) / (2 * Math.tan(vfov / 2));
+  dist = Math.min(WORK_DMAX, Math.max(WORK_DMIN, dist));
+  // 视线中心 = 作业点（喷嘴 / 夹持点 与 耗材顶面 的中点），xy 落在吸头/夹爪上；
+  // 主体盒只用来定距离，不把中心硬拽到 HEAD 的几何中心去（那样作业本体全跑到画面下半部）。
+  const tgt = box.getCenter(new V3());
+  if (sub.ownTop != null && isFinite(sub.nozzleZ)){
+    tgt.z = (sub.nozzleZ + sub.ownTop) / 2;
+    const A = (f.arms && f.arms[f.arm || 'liha']) || null;
+    if (A && isFinite(A.x)){ tgt.x = +A.x; tgt.y = +A.y; }
+  }
+  tgt.x = Math.min(box.max.x, Math.max(box.min.x, tgt.x));
+  tgt.y = Math.min(box.max.y, Math.max(box.min.y, tgt.y));
+  let az = carry ? WORK_AZC : WORK_AZ0;
+  let el = carry ? WORK_ELC : WORK_EL0;
+  // 逐帧播放（帧步进 ≤ 2）时方向沿用上次结果：LOS 不重复打射线，画面也不抖
+  if (!relos && prev && prev.az != null){ az = prev.az; el = prev.el; dist = prev.dist; }
+  const cands = [
+    {dist, az, el},
+    {dist, az, el: el + WORK_EL_STEP},
+    {dist, az, el: el + 2 * WORK_EL_STEP},
+    {dist: Math.min(WORK_DMAX, dist * 1.2), az: az + WORK_AZ_SIDE, el: el + 2 * WORK_EL_STEP},
+  ];
+  let pick = null, blocked = true, rays = [];
+  if (relos){
+    let fallback = null, fbScore = -1;
+    for (const c of cands){
+      const p = workCand(tgt, c.dist, c.az, c.el);
+      const inside = camInsideLabware(p);
+      const r = inside ? {ok: false, hit: {name: 'inside:' + inside, t: 0}}
+                       : losCheck(p, tgt, sub.roots);
+      const ok = r.ok && losDeepOk(p, tgt, sub);
+      // 打分：仰角优先，其次"第一个挡住视线的东西有多远"（越远说明越没贴着物体）
+      const score = c.el + 1e-4 * Math.min(9999, (r.hit && r.hit.t) || 9999);
+      rays.push({d: +c.dist.toFixed(0), el: +(c.el * 180 / Math.PI).toFixed(0),
+                 ok, hit: r.hit ? r.hit.name.slice(0, 48) : (ok ? null : 'not-into-mouth')});
+      if (score > fbScore){ fbScore = score; fallback = {c, p}; }
+      if (ok){ pick = {c, p}; blocked = false; break; }
+    }
+    if (!pick){ pick = fallback; blocked = true; }   // 全被挡：取最接近俯视 / 挡得最远的那个
+  } else {
+    pick = {c: cands[0], p: workCand(tgt, dist, az, el)};
+    blocked = false;
+  }
+  return {frame: curFrame, aspect: camera.aspect, fov: camera.fov, box,
+          tgt, want: pick.p, dist: pick.c.dist, az: pick.c.az, el: pick.c.el,
+          blocked, rays, deep: !!sub.deep,
+          ms: +(performance.now() - _t0).toFixed(2)};
+}
+function workCamera(snap){
+  const f = frames[curFrame];
+  if (!f) return;
+  const prev = workPlan;
+  const gap = prev ? Math.abs(curFrame - prev.frame) : 1e9;
+  // 需要重新打射线：立即到位 / 首帧 / 跳帧(≥4) / 视口或 FOV 变了 / 上一次被挡
+  const relos = !!snap || !prev || prev.aspect !== camera.aspect || prev.fov !== camera.fov ||
+                gap >= 4 || (prev.blocked && gap >= 2);
+  if (relos || gap >= 1){
+    const pl = workPlanFor(f, prev, relos);
+    if (pl) workPlan = pl;
+  }
+  const pl = workPlan;
+  if (!pl) return;
+  /* 作业特写：把阴影视锥收紧到当前作业包围盒（2048² 铺满整机时一个 texel ≈ 1.2mm，
+     8 根枪头的影子会糊成一片；收紧到 ~0.5m 后 texel ≈ 0.25mm，根根分得开）。
+     setShadowFocus 内部按量化签名做幂等，逐帧播放不会因视锥抖动而闪。 */
+  setShadowFocus(pl.box || null);
+  // 跳帧幅度大时直接到位（避免低帧率环境下相机缓慢追赶），逐帧播放时平滑跟随
+  const far = camera.position.distanceTo(pl.want) > 90 || controls.target.distanceTo(pl.tgt) > 90;
+  const k = (snap || far) ? 1 : 0.22;
+  camera.position.lerp(pl.want, k);
+  controls.target.lerp(pl.tgt, k);
+  camera.lookAt(controls.target);
+  controls.update();
+}
+
+/* ==================== 主体加载 ==================== */
+async function pool(items, limit, fn){
+  const out = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({length: Math.min(limit, items.length)}, async () => {
+    while (true){
+      const i = next++;
+      if (i >= items.length) return;
+      out[i] = await fn(items[i], i);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
+async function main(){
+  let sc;
+  try {
+    const r = await fetch(SCENE_URL);
+    if (!r.ok) throw new Error(SCENE_URL + ' → HTTP ' + r.status);
+    sc = await r.json();
+  } catch (e){ fail(e.message); return; }
+
+  const meta = sc.meta || {};
+  meshSpecCount = Object.keys(sc.meshes || {}).length;
+  const hiddenList = (meta.hidden_for_view || []).filter(Boolean);
+  const hiddenRe = hiddenList.length
+    ? new RegExp(hiddenList.map(s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i')
+    : null;
+  const sceneTitle = meta.workspace || meta.source || SCENE_URL.split('/').pop();
+  document.getElementById('sceneName').textContent = sceneTitle;
+  document.title = 'Fluent 1080 · ' + String(sceneTitle).split(/[\\/]/).pop();
+
+  // ---- 时间轴先取（决定哪些耗材可搬、哪些孔有液体）----
+  let tl = null;
+  if (TL_URL){
+    try { tl = await (await fetch(TL_URL)).json(); }
+    catch (e){ console.warn('timeline: ' + e.message); }
+  }
+  if (tl){
+    timeline = tl;
+    frames = tl.frames || [];
+    moves = tl.moves || [];
+    for (const m of moves) moveUids.add(m.uid);
+    const prot = (tl.meta && tl.meta.text) || (tl.meta && tl.meta.ir) || TL_URL.split('/').pop();
+    document.getElementById('protoName').textContent = String(prot).slice(0, 60);
+  }
+
+  // ---- 几何 ----
+  const urls = [...new Set((sc.nodes || []).map(n => {
+    const spec = (sc.meshes || {})[n.mesh];
+    return spec ? toUrl(spec.url || spec.bin || (spec.obj || '')) : null;
+  }).filter(Boolean))];
+  const geoms = new Map();
+  let loaded = 0;
+  /* 网格并发取：1900+ 个 .bin 走本地 http，并发压太高容易出现 socket 抖动，
+     12 路足够跑满带宽（总耗时基本不变），失败率明显更低；单个网格最多重试 4 次，
+     重试之间短退避，最终仍失败的 url 逐个 console.warn 并计入 window.__meshErrors。 */
+  const MESH_TRIES = 4, MESH_CONC = 12;
+  await pool(urls, MESH_CONC, async (u) => {
+    let ok = false, lastErr = null;
+    for (let attempt = 0; attempt < MESH_TRIES && !ok; attempt++){
+      if (attempt > 0) await new Promise(r => setTimeout(r, 120 * attempt));
+      try { geoms.set(u, await loadBin(u, WPF ? 36 : 0)); ok = true; }
+      catch (e){ lastErr = e; }
+    }
+    if (!ok){
+      window.__meshErrors = (window.__meshErrors || 0) + 1;
+      console.warn('mesh 加载失败（已重试 ' + MESH_TRIES + ' 次，节点跳过、页面继续）：' + u +
+                   ' → ' + (lastErr && lastErr.message ? lastErr.message : lastErr));
+    }
+    if (++loaded % 250 === 0) console.log('meshes', loaded, '/', urls.length);
+  });
+
+  // ---- 锚点：优先用时间轴的 anchors（新契约），缺失时回落到场景 meta 的实测值 ----
+  const anchors = (tl && tl.anchors && Object.keys(tl.anchors).length)
+                ? tl.anchors
+                : (meta.arm_anchors || {});
+  const armX0 = meta.arms || {};
+
+  // ---- 建立节点 ----
+  const geomCache = new Map();
+  const box = new THREE.Box3();
+  const uidNodes = new Map();     // uid -> [ {node, mesh} ]
+
+  for (const n of (sc.nodes || [])){
+    const spec = (sc.meshes || {})[n.mesh];
+    if (!spec) continue;
+    const key = n.mesh + '|' + (n.scale || 1);
+    let geom = geomCache.get(key);
+    if (!geom){
+      const url = toUrl(spec.url || spec.bin || (spec.obj || ''));
+      const base = url && geoms.get(url);
+      if (!base) continue;
+      geom = (n.scale && n.scale !== 1) ? base.clone().scale(n.scale, n.scale, n.scale) : base;
+      geomCache.set(key, geom);
+    }
+    if (!geom.boundingBox) geom.computeBoundingBox();
+    const isArm = !!n.arm_key;
+    // 代理枪头盒：标签后面挂一个 " proxy" 标记，交给 studioMat 走中性浅暖灰乳白分支
+    const matLabel = n.proxy ? (String(n.label || '') + ' proxy') : n.label;
+    const m = new THREE.Mesh(geom, matFor(n.proxy ? PROXY_SHELL : (n.color || '#9aa3ad'),
+                                          matLabel, isArm, n.alpha));
+    // 按部件着色（x3d 分段材质色）
+    const pcs = spec.parts;
+    if (pcs && pcs.length && !WPF){
+      if (!geom.userData.__groupsDone){
+        geom.clearGroups();
+        for (let gi = 0; gi < pcs.length; gi++) geom.addGroup(pcs[gi][0] * 3, pcs[gi][1] * 3, gi);
+        geom.userData.__groupsDone = true;
+      }
+      m.material = pcs.map(pc => matFor(n.proxy ? PROXY_SHELL : [pc[2], pc[3], pc[4]],
+                                       matLabel, isArm, n.alpha));
+    } else if (pcs && pcs.length && WPF){
+      if (!geom.userData.__groupsDone){
+        geom.clearGroups();
+        for (let gi = 0; gi < pcs.length; gi++) geom.addGroup(pcs[gi][0] * 3, pcs[gi][1] * 3, gi);
+        geom.userData.__groupsDone = true;
+      }
+      m.material = pcs.map(pc => wpfMatOf([pc[2], pc[3], pc[4]]));
+    }
+    m.name = n.label || '';
+    const M = n.matrix;
+    const tx = M[0][3], ty = M[1][3], tz = M[2][3];
+
+    if (isArm){
+      const rig = ARMS.get(n.arm_key) || buildRig(n.arm_key, n.arm_x0,
+                          anchors[n.arm_key]);
+      placeArmMesh(rig, n, m);
+    } else {
+      // 每个台面节点一个小 Group（便于按 uid 打包成可移动耗材）
+      const g = new THREE.Group();
+      g.position.set(tx, ty, tz);
+      g.name = (n.label || 'node') + '#node';
+      g.add(m);
+      m.position.set(0, 0, 0);
+      const uid = n.uid || ('_' + (n.label || ''));
+      if (!uidNodes.has(uid)) uidNodes.set(uid, []);
+      uidNodes.get(uid).push({node: n, grp: g, mesh: m});
+      if (EDGE_ON) addOutline(m, geom, String(matLabel || ''));
+    }
+    if (n.uid){ m.userData.uid = n.uid; }
+    // 场景自带的"挡视线件"清单（meta.hidden_for_view：Front Wall / Plexiglas / Production Cart）
+    if (hiddenRe && hiddenRe.test(String(n.label || ''))) m.visible = false;
+    if (n.label){
+      if (!byLabel.has(n.label)) byLabel.set(n.label, []);
+      byLabel.get(n.label).push(m);
+      if (!labelPos.has(n.label)) labelPos.set(n.label, [tx, ty, tz]);
+    }
+    if (m.visible) box.expandByObject(m);
+    trisCount += (geom.index ? geom.index.count : geom.attributes.position.count) / 3;
+    nodesCount++;
+  }
+
+  // ---- uid 分组：可搬耗材以"夹持点"为原点，其余以节点原点为原点 ----
+  buildUidGroups(uidNodes, tl);
+  // 锚点以时间轴为准（rig 可能已经按场景 meta 建好，这里统一校正挂点）
+  syncRigAnchors(anchors);
+  // 枪头架里的枪头（场景只给了空托盘壳）
+  buildTipRacks();
+  // 首次把臂摆到停泊位
+  for (const rig of ARM_LIST) parkArm(rig);
+
+  // ---- 外壳 ----
+  // 场景可显式声明「本场景没有外壳网格」：scene.shell === null → 不发请求，
+  // 免得在没有原厂数据时控制台留一条 404（公开仓库的 demo_min 就是这种情况）。
+  // 注意：这里是场景 JSON（局部变量 sc），不是 three.js 的 scene 对象
+  const sceneSaysNoShell = Object.prototype.hasOwnProperty.call(sc, 'shell') && sc.shell === null;
+  window.__sceneSaysNoShell = sceneSaysNoShell;
+  if (SHELL_ON && !sceneSaysNoShell){
+    await loadShell(box);
+  } else {
+    const b = document.getElementById('btnShell');
+    if (b) b.style.display = 'none';
+  }
+
+  // ---- 舞台 / 光照 ----
+  sceneBox = box.clone();
+  buildStage();
+  setupShadows(box);               // 阴影相机按包围盒算死（之后逐帧不变；作业特写再收紧）
+  buildCabinLiner();               // 机舱遮挡底衬（挡浅灰地面，纯遮挡面片）
+  buildContactShadows();           // 耗材底部的轻量接触阴影
+  buildBaseContactShadow();        // 整机底座的贴地接触影
+  applyFov();
+  frameFromBox(box);
+  if (RULER_ON && !WPF) { try { buildRuler(); } catch (e){ console.warn('ruler', e); } }
+
+  buildUIHooks();
+
+  // ---- 时间轴 ----
+  if (timeline && frames.length){
+    setupTimeline(timeline);
+  } else {
+    updateHudFromFrame(-1, null);
+  }
+
+  // ---- 自检 / 焦点 ----
+  window.__ready = true;
+  window.__box = box;
+  window.__THREE = THREE;
+  window.__p2 = {camera, controls, scene, renderer, ARMS, box};
+  window.__p3 = {setPlaying, step, isPlaying: () => playing};
+  window.__viz = {
+    lights: () => scene.children.filter(o => o.isLight).map(o => ({
+      type: o.type, intensity: +o.intensity.toFixed(3), castShadow: !!o.castShadow,
+      color: '#' + o.color.getHexString()})),
+    exposure: () => renderer.toneMappingExposure,
+    env: () => ({target: ENV_TARGET, applied: ENV_NOW, mode: window.__envMode || null}),
+    /* 诊断：冻结/解冻相机（阴影稳定性测量用；不改变任何渲染参数） */
+    freezeCam: (v) => { CAM_FROZEN = !!v; return CAM_FROZEN; },
+    background: () => { const b = scene.background; return b ? (b.isColor ? '#' + b.getHexString() : b.type) : null; },
+    mode: () => (WPF ? 'wpf' : 'studio'),
+    shell: () => shellMode,
+    frame: () => curFrame,
+    /* 阴影自查出口：enabled / 参数 / 投射件数 / 是否跟相机（恒 false） */
+    shadow: () => ({
+      enabled: !!renderer.shadowMap.enabled,
+      type: renderer.shadowMap.type,                 // 2 = PCFSoftShadowMap
+      followCamera: false,
+      cfg: shadowCfg,
+      contact: (window.__contactCount || 0),
+      keyIntensity: stageKey ? +stageKey.intensity.toFixed(3) : null,
+      keyColor: stageKey ? '#' + stageKey.color.getHexString() : null,
+      keyPos: stageKey ? stageKey.position.toArray().map(v => +v.toFixed(1)) : null,
+      keyTarget: stageKey && stageKey.target
+        ? stageKey.target.position.toArray().map(v => +v.toFixed(1)) : null,
+    }),
+  };
+  window.__inspect = makeInspect(tl);
+
+  const focus = qs.get('focus');
+  if (focus){
+    const [k, part] = focus.split(':');
+    const rig = ARMS.get(k);
+    if (rig){
+      const t = (part === 'head') ? (rig.head || rig.gripperHead || rig.xAxis)
+              : (part === 'fingers' && rig.fingers ? rig.fingers.left
+              : (rig.zAxes ? rig.zAxes[0] : rig.xAxis));
+      const ab = new THREE.Box3().setFromObject(t);
+      if (!ab.isEmpty()) flyToBox(ab, true);
+    }
+  }
+
+  if (SELFTEST) writeSelftest();
+  animate();
+}
+
+/* 把手臂零件挂进对应轴层（绝不做 x0+dx 叠加） */
+function placeArmMesh(rig, n, m){
+  const ax = n.axis || '';
+  const ch = (n.channel == null) ? -1 : n.channel;
+  if (rig.key === 'liha'){
+    if (ax === 'X_AXIS'){ rig.xAxis.add(m); return; }
+    if (ax === 'Y_AXIS'){ rig.yAxes[ch >= 0 ? ch : 0].add(m); return; }
+    if (ax === 'Z_AXIS'){ rig.zAxes[ch >= 0 ? ch : 0].add(m); return; }
+    rig.xAxis.add(m); return;
+  }
+  if (rig.key === 'mca96'){
+    if (ax === 'X_AXIS'){ rig.xAxis.add(m); return; }
+    if (ax === 'Y_AXIS'){ rig.yAxis.add(m); return; }
+    if (ax === 'Z_AXIS'){ rig.zAxis.add(m); return; }
+    if (ax === 'HEAD'){ rig.head.add(m); return; }
+    rig.xAxis.add(m); return;
+  }
+  if (rig.key === 'cga'){
+    if (ax === 'X_AXIS'){ rig.xAxis.add(m); return; }
+    if (ax === 'Y_AXIS'){ rig.yAxis.add(m); return; }
+    if (ax === 'Z_AXIS'){ rig.zAxis.add(m); return; }
+    if (ax === 'R_AXIS'){ rig.rAxis.add(m); return; }
+    if (ax === 'GRIPPER_HEAD'){ rig.gripperHead.add(m); return; }
+    if (ax === 'GRIPPER_LEFT'){ rig.fingerLeft.add(m); return; }
+    if (ax === 'GRIPPER_RIGHT'){ rig.fingerRight.add(m); return; }
+    rig.xAxis.add(m); return;
+  }
+  rig.xAxis.add(m);
+}
+
+/* 锚点统一校正：timeline.anchors（或场景 meta.arm_anchors）是唯一的锚点来源，
+   挂点（mca96 tipMount / cga plateMount）随之同步，避免两处口径不一致。 */
+function syncRigAnchors(anchors){
+  if (!anchors) return;
+  for (const rig of ARM_LIST){
+    const a = anchors[rig.key];
+    if (!a || a.length < 3) continue;
+    rig.anchor.set(+a[0] || 0, +a[1] || 0, +a[2] || 0);
+    if (rig.key === 'mca96' && rig.tipMount)
+      rig.tipMount.position.set(rig.anchor.x, rig.anchor.y, rig.anchor.z);
+    if (rig.key === 'cga' && rig.plateMount)
+      rig.plateMount.position.set(rig.anchor.x, rig.anchor.y, -FINGER_DROP);
+  }
+}
+
+/* uid 打包：搬板时整块耗材作为一个 Group 被夹爪 attach / 放回 */
+function buildUidGroups(uidNodes, tl){
+  const meta = (tl && tl.labware_meta) || {};
+  const metaByUid = new Map();
+  for (const k in meta) if (meta[k] && meta[k].uid) metaByUid.set(meta[k].uid, meta[k]);
+  const movable = new Set();
+  for (const m of (tl && tl.moves) || []) movable.add(m.uid);
+
+  for (const [uid, list] of uidNodes){
+    const first = list[0];
+    const base = first.grp.position.clone();
+    const label = first.node.label || uid;
+    let origin = base.clone();
+    if (movable.has(uid)){
+      // 可搬耗材：原点放在"夹持参考点"（板侧中部），与 cga_plateMount 完全重合
+      const b = first.mesh.geometry.boundingBox.clone();
+      const sz = b.getSize(new V3());
+      const info = metaByUid.get(uid);
+      const size = info && info.size ? new V3(info.size[0], info.size[1], info.size[2]) : sz;
+      const gripZ = base.z + Math.min(Math.max(size.z * 0.55, 2.0), size.z);
+      origin = new V3(base.x + size.x / 2, base.y + size.y / 2, gripZ);
+    }
+    const g = new THREE.Group();
+    g.name = 'plateGroup:' + label;
+    g.position.copy(origin);
+    deck.add(g);
+    for (const it of list){
+      it.grp.position.sub(origin);
+      g.add(it.grp);
+    }
+    byUid.set(uid, {
+      uid, label, group: g, origin: origin.clone(), base: base.clone(),
+      meshes: list.map(x => x.mesh), node: first.node,
+      movable: movable.has(uid),
+    });
+  }
+}
+
+/* ==================== 枪头架里的枪头（程序化生成） ====================
+   场景里 FCA DiTi 托盘只有一个 16mm 高的空壳（mesh 7c50137c：72 顶点 / 140 三角面），
+   不补的话"取枪头"画面就是 8 根枪头从一块灰板里凭空长出来。
+   这里按 labware_meta 的 rows×cols / pitch_x,pitch_y / a1_x,a1_y / row_dir 在托盘上
+   布 rows×cols 根枪头（共享 geometry + InstancedMesh，不逐个新建几何），
+   再按 tip_ops 的 get_tips 逐次把对应格位"拔掉"，拖时间轴回看也能重现已拔状态。 */
+const tipRacks = [];
+const TIP_RACK_RE = /fca|diti|mca96/i;
+
+function tipLenFromSpec(s){
+  const m = String(s || '').toLowerCase().match(/(\d+)\s*ul/);
+  if (!m) return 0;
+  const ul = +m[1];
+  if (ul >= 500) return 95;             // 1000 µL
+  if (ul <= 10)  return 45;             // 10 µL
+  return 51;                            // 200 / 50 µL
+}
+/* 枪头长度：优先用 tip_ops 里实测的 tip_len，其次按标签/类型的规格推 */
+function rackTipLen(label, m){
+  for (const op of ((timeline && timeline.tip_ops) || [])){
+    if (op.op === 'get_tips' && op.tip_len > 0 &&
+        (op.labware === label || (m && m.uid && op.uid === m.uid))) return +op.tip_len;
+  }
+  return tipLenFromSpec(label) || tipLenFromSpec(m && m.type) || 51;
+}
+/* 架上枪头"消失"的帧 = tip_ops[i].f1（触底那一刻），f < f1 时枪头必须还留在架上。
+   （不能用 f0 / 事件帧：那样会在手臂还在下探时就把枪头提前拔走） */
+function tipPickFrame(op){
+  const f0 = Math.max(0, op.f0 | 0);
+  const f1 = (op.f1 == null) ? f0 : Math.max(0, op.f1 | 0);
+  return Math.max(f0, f1);
+}
+function buildTipRacks(){
+  tipRacks.length = 0;
+  const meta = (timeline && timeline.labware_meta) || {};
+  tipMaterials();
+  const M4 = new THREE.Matrix4();
+  const Q0 = new THREE.Quaternion();
+  const S1 = new V3(1, 1, 1), S0 = new V3(0, 0, 0);
+  for (const label in meta){
+    const m = meta[label];
+    if (!m || !(m.rows > 0 && m.cols > 0)) continue;
+    if (m.capacity_ul > 0) continue;                       // 有容积的是孔板，不是枪头架
+    if (!TIP_RACK_RE.test(label + ' ' + (m.type || ''))) continue;
+    const rec = byUid.get(m.uid) || byUid.get(label);
+    if (!rec) continue;
+    const len = rackTipLen(label, m);
+    if (!(len > 0)) continue;
+    const rows = m.rows | 0, cols = m.cols | 0, n = rows * cols;
+    const pitchX = +m.pitch_x || 9, pitchY = +m.pitch_y || 9;
+    const rowDir = (m.row_dir == null ? 1 : +m.row_dir);
+    const a1x = (m.a1_x == null) ? (cols - 1) * pitchX / 2 : +m.a1_x;
+    const a1y = (m.a1_y == null) ? (rows - 1) * pitchY / 2 : +m.a1_y;
+    const prof = tipProfileFor(len);
+    // 领圈坐在托盘顶沿（实测取头帧喷嘴 z=105.4 与托盘顶 103.1 只差 2.3mm：
+    // 喷嘴正好插进领圈口内 → "喷嘴 → 领圈 → 锥体穿过托盘孔"是接上的，喷嘴不会扎进枪头本体）
+    const sizeZ = (m.size && m.size[2]) ? +m.size[2] : 16;
+    const zTop = (m.z_top != null) ? +m.z_top : (rec.base.z + sizeZ);
+    const zLocal = zTop - rec.origin.z;                    // 领圈底 == 托盘顶，几何体从领圈往 -Z 垂下去
+    const geo = tipGeometry(len);
+    const body = new THREE.InstancedMesh(geo, TIP_MAT, n);
+    body.name = 'tipRack:' + label;
+    body.frustumCulled = false;
+    body.renderOrder = 7;
+    // 领圈段做高一点（12mm）：托盘本体只有一个 16mm 的空壳，
+    // 枪头锥体全在托盘孔里看不见，只有领圈探出盘面才认得出这是"满盒枪头"
+    const cg = new THREE.CylinderGeometry(prof.collar * 1.06, prof.collar * 0.98, 12.0, 12, 1, true);
+    cg.rotateX(Math.PI / 2);
+    cg.translate(0, 0, 6.0);
+    const collar = new THREE.InstancedMesh(cg, TIP_RIM_MAT || TIP_MAT, n);
+    collar.name = 'tipRackCollar:' + label;
+    collar.frustumCulled = false;
+    collar.renderOrder = 6;
+    const pos = [];                 // idx -> [lx, ly, lz]
+    for (let r = 0; r < rows; r++){
+      for (let c = 0; c < cols; c++){
+        pos[r * cols + c] = [a1x + c * pitchX, a1y + r * rowDir * pitchY, zLocal];
+      }
+    }
+    const rack = {label, uid: m.uid, rows, cols, pitchX, pitchY, rowDir, a1x, a1y,
+                  base: rec.base.clone(), len, zTop, body, collar, pos, taken: [], backs: [],
+                  key: null};
+    // 预计算每次 get_tips 拔掉哪一列（8 通道沿 Y 排 → 覆盖 rows 行）
+    for (const op of ((timeline && timeline.tip_ops) || [])){
+      if (op.op !== 'get_tips') continue;
+      if (!(op.labware === label || (m.uid && op.uid === m.uid))) continue;
+      const pf = tipPickFrame(op);
+      const fr = frames[pf] || {};
+      const A = (fr.arms && fr.arms[(fr.arm || 'liha')]) || null;
+      const nch = Math.max(1, Math.min(op.channels || rows, rows));
+      let col = A ? Math.round((A.x - (rec.base.x + a1x)) / pitchX) : 0;
+      if (!isFinite(col)) col = 0;
+      col = Math.max(0, Math.min(cols - 1, col));
+      const row0 = Math.floor((rows - nch) / 2);
+      const idx = [];
+      for (let k = 0; k < nch; k++) idx.push(Math.min(n - 1, (row0 + k) * cols + col));
+      rack.taken.push({fromFrame: pf, idx, col, n: nch});
+    }
+    /* 预计算「放回枪头（Set Tips Back）」：drop_tips 的目标就是本枪头盒时，
+       该帧之后对应格位的枪头重新出现在架上（不再"原地消失"）。
+       格位口径与 get_tips 相同（同一 X → 同一列）；定位不到就退回最前面 8 格。 */
+    for (const op of ((timeline && timeline.tip_ops) || [])){
+      if (op.op !== 'drop_tips') continue;
+      if (!(op.labware === label || (m.uid && op.uid === m.uid))) continue;
+      if (!labwareIsTipRack(op.labware || label)) continue;
+      const bf = Math.max(0, (op.f1 == null ? op.f0 : op.f1) | 0);
+      const fr = frames[Math.max(0, bf - 1)] || {};
+      const A = (fr.arms && fr.arms[(fr.arm || 'liha')]) || null;
+      let col = A ? Math.round((A.x - (rec.base.x + a1x)) / pitchX) : 0;
+      if (!isFinite(col)) col = 0;
+      col = Math.max(0, Math.min(cols - 1, col));
+      const cand = rack.taken.filter(t => t.col === col && t.fromFrame <= bf)
+                             .sort((a, b) => b.fromFrame - a.fromFrame)[0];
+      let idx;
+      if (cand) idx = cand.idx.slice();
+      else {
+        idx = [];
+        for (let k = 0; k < Math.min(8, n); k++) idx.push(k);
+        console.warn('Set Tips Back：' + label + ' 上定位不到原始格位（col ' + col +
+                     '），回落到前 ' + idx.length + ' 个格位');
+      }
+      rack.backs.push({fromFrame: bf, idx, col, n: idx.length});
+    }
+    rec.group.add(body);
+    rec.group.add(collar);
+    applyRackMatrices(rack, new Set(), M4, Q0, S1, S0);
+    tipRacks.push(rack);
+  }
+  return tipRacks.length;
+}
+function applyRackMatrices(rack, hidden, M4, Q0, S1, S0){
+  const m4 = M4 || new THREE.Matrix4();
+  const q0 = Q0 || new THREE.Quaternion();
+  const s1 = S1 || new V3(1, 1, 1), s0 = S0 || new V3(0, 0, 0);
+  const t = new V3();
+  for (let k = 0; k < rack.pos.length; k++){
+    const p = rack.pos[k];
+    t.set(p[0], p[1], p[2]);
+    m4.compose(t, q0, hidden.has(k) ? s0 : s1);
+    rack.body.setMatrixAt(k, m4);
+    rack.collar.setMatrixAt(k, m4);
+  }
+  rack.body.instanceMatrix.needsUpdate = true;
+  rack.collar.instanceMatrix.needsUpdate = true;
+  rack.key = [...hidden].sort((a, b) => a - b).join(',');
+}
+/* 每帧：把"已经拔掉"的格位收起来（get_tips 之后所有帧都保持已拔；
+   drop_tips 的目标是本架时视为 Set Tips Back → 该帧之后格位重新长出枪头） */
+function updateTipRacks(i){
+  for (const rack of tipRacks){
+    const want = new Set();
+    for (const t of rack.taken) if (i >= t.fromFrame) for (const k of t.idx) want.add(k);
+    for (const b of (rack.backs || [])) if (i >= b.fromFrame) for (const k of b.idx) want.delete(k);
+    const key = [...want].sort((a, b) => a - b).join(',');
+    if (key === rack.key) continue;
+    applyRackMatrices(rack, want);
+  }
+}
+
+/* ==================== 丢枪头：枪头落进废液槽（帧驱动，不是真实时间） ====================
+   数据事实：drop_tips 的落点在**槽口上方 6 mm**（z=161，labware_top_z=155），
+   has_tips 在这一刻变 false —— 旧代码 detachAllTips() 直接把枪头从父节点摘掉，
+   视觉上是"原地消失"。这里改成：
+     · 目标命中 TIP_DROP_RE（chute / waste）→ 生成一次性"掉落副本"挂到 scene，
+       按 z = z0 - 0.5*g*τ² 逐帧下落，τ = 帧号差（拖时间轴 / 逐帧 / 播放同一个口径）；
+     · 目标是枪头盒 → 交给 updateTipRacks 的 backs（放回对应格位，见上面）；
+     · 两者都不是（数据异常）→ 回落到"直接移除"并 console.warn 一次。
+   幂等：i 退回脱开帧之前 → 副本全部下台；再进入窗口 → 从缓存里原样挂回（不重复建几何）。
+   g 取值理由：FALL_G = 1200 mm/s²。14 帧 @24fps ≈ 0.58 s，自由落体 h = 0.5*g*t² 太大
+   （任务里给的 2600 会让枪头 0.58 s 落 440 mm，早就穿到槽底以下、还要靠 clamp 硬停），
+   1200 让整段落差 ≈ 267 mm，正好在 265 mm 深的槽内落到槽底（clamp 到
+   labware_pos_z + tip_len），且 τ=6 帧（0.25 s）只落 ~37 mm —— 领圈仍停在槽口附近，
+   肉眼能看清"刚脱开、正在往下掉"。 */
+const tipDropEvents = [];
+let tipDropWarned = false;
+
+function buildTipDropEvents(tl){
+  tipDropEvents.length = 0;
+  const meta = (tl && tl.labware_meta) || {};
+  for (const op of ((tl && tl.tip_ops) || [])){
+    if (op.op !== 'drop_tips') continue;
+    // 触底帧：tip_ops[i].f1（契约字段）；has_tips 真正翻转的帧可能早 2~3 帧（停留段）
+    const fd = Math.max(0, (op.f1 == null ? op.f0 : op.f1) | 0);
+    let fs = fd;
+    for (let i = Math.min(fd, frames.length - 1); i >= 1 && i >= fd - 12; i--){
+      if (frames[i - 1] && frames[i - 1].has_tips && frames[i] && !frames[i].has_tips){ fs = i; break; }
+    }
+    const lab = String(op.labware || '');
+    let info = meta[lab] || null;
+    if (!info && op.uid){
+      for (const k in meta) if (meta[k] && meta[k].uid === op.uid){ info = meta[k]; break; }
+    }
+    const kind = TIP_DROP_RE.test(lab + ' ' + String((info && info.type) || '')) ? 'fall'
+               : (labwareIsTipRack(lab) ? 'back' : 'remove');
+    const posZ = (info && info.pos && isFinite(+info.pos[2])) ? +info.pos[2] : -Infinity;
+    let topZ = (info && isFinite(+info.z_top)) ? +info.z_top : null;
+    if (topZ == null && info && info.pos && info.size) topZ = +info.pos[2] + +info.size[2];
+    tipDropEvents.push({
+      key: 'drop:' + fs + ':' + fd, fd, fs, kind, labware: lab,
+      uid: op.uid || (info && info.uid) || '',
+      topZ, posZ, opZ: +op.z,
+      arm: (frames[Math.max(0, fs - 1)] && frames[Math.max(0, fs - 1)].arm) || 'liha',
+    });
+    if (kind === 'remove' && !tipDropWarned){
+      tipDropWarned = true;
+      console.warn('drop_tips 的目标耗材既不是废液槽也不是枪头盒（' + lab +
+                   '）→ 回落到"直接移除"，不做掉落 / 回架动画');
+    }
+  }
+}
+/* 快照：用 frames[fs-1]（最后一帧"枪头还挂在臂上"）的解析位姿重建被摘掉的枪头世界位姿，
+   不依赖用户是否真的拖到过那一帧 —— 来回跳时间轴也能幂等重建。
+   语义与 poseArmArms 完全一致（tipMount 是 scene 下的嵌套 Group，anchor 已在内部抵消）：
+     liha : (A.x, A.y + (3.5-k)*CH_PITCH, nozzle_z)
+     mca96: 8×12 网格相对 tipMount 偏移 (c-5.5, 3.5-r)*CH_PITCH
+   枪头组原点在领圈顶端，几何从 0 垂到 -tip_len → z0 = nozzle_z。 */
+function tipSnapshotAt(fs){
+  const fr = frames[fs] || {};
+  const arm = fr.arm || 'liha';
+  const len = +fr.tip_len || 0;
+  const out = {arm, len, vol: +fr.tip_vol_ul || 0,
+               capacity: tipCapacityOf(fr.tip_type || (len >= 80 ? '1000ul' : '200ul')),
+               items: []};
+  const A = (fr.arms && fr.arms[arm]) || null;
+  if (!A || !(len > 0)) return out;
+  const rig = ARMS.get(arm);
+  const a = (rig && rig.anchor) || {x: 0, y: 0, z: 0};
+  const nz = isFinite(+A.nozzle_z) ? +A.nozzle_z : (+A.z + len);
+  if (arm === 'mca96'){
+    for (let r = 0; r < 8; r++){
+      for (let c = 0; c < 12; c++){
+        out.items.push({x: +A.x + (c - 5.5) * CH_PITCH, y: +A.y + (3.5 - r) * CH_PITCH, z: nz});
+      }
+    }
+  } else {
+    const mask = (fr.ch_mask && fr.ch_mask.length) ? fr.ch_mask : null;
+    const n = Math.max(1, Math.min(8, fr.channels || 8));
+    for (let k = 0; k < 8; k++){
+      if (mask && mask.indexOf(k) < 0) continue;
+      if (!mask && k >= n) continue;
+      const y = (fr.ys && fr.ys[k] != null) ? +fr.ys[k] : (+A.y + (3.5 - k) * CH_PITCH);
+      out.items.push({x: +A.x - a.x, y: y - a.y, z: nz - a.z});
+    }
+  }
+  return out;
+}
+function buildTipFallCopies(ev){
+  const snap = tipSnapshotAt(ev.fs - 1);
+  const copies = [];
+  if (!snap.items.length) return copies;
+  // 枪头下端不得穿到槽底以下：整根的 z 下限 = labware_pos_z + tip_len
+  const floorZ = (isFinite(ev.posZ) ? ev.posZ : -1e9) + snap.len;
+  for (const it of snap.items){
+    const tip = makeTip(snap.len, snap.capacity);
+    tip.name = 'tipFall';
+    // 丢弃的枪头里可能还有残液（tip_vol_ul > 0）：整根枪头带液一起掉
+    if (snap.vol > 0) setTipLiquid(tip, snap.vol);
+    tip.position.set(it.x, it.y, it.z);
+    tip.userData.fallFrom = it.z;
+    copies.push({grp: tip, len: snap.len, z0: it.z, floorZ});
+  }
+  return copies;
+}
+function placeTipFall(copies, tau){
+  const fps = (timeline && timeline.fps) || 24;
+  const t = Math.max(0, tau) / fps;
+  const dz = 0.5 * FALL_G * t * t;
+  for (const c of copies){
+    c.grp.position.z = Math.max(c.floorZ, c.z0 - dz);
+    c.grp.visible = true;
+  }
+}
+function clearTipFall(){
+  if (tipFallKey === null && !tipFallCopies.length) return;
+  for (const c of tipFallCopies) if (c.grp.parent) c.grp.parent.remove(c.grp);  // 几何/材质共享 → 只 remove，不 dispose
+  tipFallCopies = [];
+  tipFallKey = null;
+}
+/* 唯一的掉落动画入口：只在 drop_tips 附近的窗口里做事，其他帧一次判断就返回 */
+function updateTipFall(i){
+  let ev = null;
+  for (const e of tipDropEvents){
+    if (e.kind !== 'fall') continue;
+    // 窗口从"真正脱开帧"fs 开始（可能比 op.f1 早 2~3 帧），到 max(fs,fd)+FALL_FRAMES 结束
+    if (i >= e.fs && i <= Math.max(e.fs, e.fd) + FALL_FRAMES){ ev = e; break; }
+  }
+  if (!ev){ clearTipFall(); return; }
+  let copies = tipFallCache.get(ev.key);
+  if (!copies){
+    copies = buildTipFallCopies(ev);
+    tipFallCache.set(ev.key, copies);
+  }
+  if (tipFallKey !== ev.key){
+    clearTipFall();                       // 换了事件：旧副本先下台
+    tipFallKey = ev.key;
+    tipFallCopies = copies;
+    for (const c of copies) scene.add(c.grp);
+  }
+  placeTipFall(copies, i - ev.fs);
+}
+
+/* 外壳：拆分 下机身 / 上顶罩 + 位置焊接平滑法线 */
+async function loadShell(box){
+  try {
+    const g = await loadBin(SHELL_URL, WPF ? 0 : 55);
+    const geoms = WPF ? [{geo: g, lower: null}] : splitShell(g);
+    if (WPF){
+      shellMesh = new THREE.Mesh(g, wpfMatOf([0.9, 0.9, 0.9]));
+      shellMesh.name = 'INSTRUMENT (Myrius1080 shell)';
+      scene.add(shellMesh);
+      box.expandByObject(shellMesh);
+    } else {
+      const lowerMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(WHITE_SHELL), roughness: 0.40, metalness: 0.03,
+        clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 1.45,
+      });
+      withDirAO(lowerMat, 0.42);
+      /* 顶罩（上弧形罩）在浅灰底上必须"读得出来"，但不能把里面的三臂洗白：
+         原来是"双面 + opacity 0.30" → 前后壳叠加成一层灰白雾膜，MCA96/LiHa/CGA 变成雾片。
+         现在：**单面（FrontSide）+ 低透明基值 0.10 + depthWrite:false + 菲涅尔**
+         （正视 0.09 几乎全透、掠射 0.52 起反光），再叠一圈硬边轮廓线交代弧形外形。 */
+      const upperMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(0xc9d8e8), roughness: 0.08, metalness: 0.04,
+        transparent: true, opacity: 0.10, depthWrite: false,
+        side: THREE.FrontSide, envMapIntensity: 1.70,
+        clearcoat: 1.0, clearcoatRoughness: 0.04, ior: 1.48,
+      });
+      upperMat.renderOrder = 3;
+      withGlassFresnel(upperMat, 0.09, 0.52);
+      shellLower = new THREE.Mesh(geoms.lower, lowerMat);
+      shellLower.name = 'shell_lower';
+      shellUpper = new THREE.Mesh(geoms.upper, upperMat);
+      shellUpper.name = 'shell_upper';
+      shellUpper.renderOrder = 3;
+      shellLower.castShadow = false;          // 机箱不挡自己的光（否则内部全进阴影）
+      shellUpper.castShadow = false;
+      shellLower.receiveShadow = SHADOW_ON;
+      scene.add(shellLower); scene.add(shellUpper);
+      /* 机箱下机身的轮廓线：白色机身在白色背景上没有边界，
+         一圈极细的冷灰线把"机器外形"交代出来（不透明度很低，不抢画面） */
+      try {
+        const el = new THREE.EdgesGeometry(geoms.lowerPlain || geoms.lower, 46);
+        const ls = new THREE.LineSegments(el, new THREE.LineBasicMaterial({
+          color: new THREE.Color(0x7d8fa4), transparent: true, opacity: 0.34,
+          depthWrite: false}));
+        ls.name = 'shell_lower_edge';
+        ls.renderOrder = 2;
+        shellLower.add(ls);
+      } catch (e){ /* 忽略 */ }
+      // 顶罩硬边轮廓线：25°~35° 阈值（32°）+ 冷灰 + 0.42 不透明度，把弧形外形"描"出来
+      try {
+        const eg = new THREE.EdgesGeometry(geoms.upperPlain || geoms.upper, 35);
+        const ls = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({
+          color: new THREE.Color(0x5b7796), transparent: true, opacity: 0.42,
+          depthWrite: false}));
+        ls.name = 'shell_upper_edge';
+        ls.renderOrder = 4;
+        shellUpper.add(ls);
+      } catch (e){ /* 忽略 */ }
+      const bb = new THREE.Box3().setFromObject(shellLower);
+      box.union(bb);
+      const bb2 = new THREE.Box3().setFromObject(shellUpper);
+      box.union(bb2);
+    }
+    window.__shellLoaded = true;
+    applyShellMode(shellMode);
+  } catch (e){
+    // 没有外壳网格（公开仓库不含原厂 Myrius1080.bin，或 assets 未提取）：
+    // 提示一次、把「外壳」按钮收起来，避免留一个点了没反应的控件。
+    console.warn('shell load failed（没有原厂外壳网格，本次不带机壳渲染）', SHELL_URL, e);
+    window.__shellLoaded = false;
+    const b = document.getElementById('btnShell');
+    if (b) b.style.display = 'none';
+  }
+}
+function splitShell(g){
+  const idx = g.getIndex();
+  const pos = g.getAttribute('position');
+  const I = idx.array, P = pos.array;
+  const T = (idx.count / 3) | 0;
+  const lo = [], hi = [];
+  for (let t = 0; t < T; t++){
+    const a = I[3*t], b = I[3*t+1], c = I[3*t+2];
+    const zmax = Math.max(P[a*3+2], P[b*3+2], P[c*3+2]);
+    (zmax <= 390 ? lo : hi).push(a, b, c);
+  }
+  const build = (tri, crease) => {
+    const gg = new THREE.BufferGeometry();
+    gg.setAttribute('position', pos);
+    gg.setIndex(new THREE.BufferAttribute(new Uint32Array(tri), 1));
+    // 轮廓线用**未拆顶点**的版本：creaseNormals 会复制锐边顶点，复制出来的"内部边"
+    // 在 EdgesGeometry 眼里成了边界边 → 顶罩上会多出一堆斜穿画面的假线。
+    try { return crease ? creaseNormals(gg, 48) : gg; } catch (e){ gg.computeVertexNormals(); return gg; }
+  };
+  return {lower: build(lo, true), upper: build(hi, true),
+          lowerPlain: build(lo, false), upperPlain: build(hi, false)};
+}
+function applyShellMode(mode){
+  shellMode = mode;
+  const btn = document.getElementById('btnShell');
+  if (btn) btn.textContent = '外壳：' + ['透视', '实体', '隐藏'][mode];
+  if (WPF){
+    if (shellMesh){ shellMesh.visible = mode !== 2; }
+    return;
+  }
+  if (!shellLower) return;
+  shellLower.visible = mode !== 2;
+  shellUpper.visible = mode !== 2;
+  if (shellUpper && shellUpper.material){
+    shellUpper.material.opacity = mode === 1 ? 0.96 : 0.10;
+    shellUpper.material.transparent = mode !== 1;
+    shellUpper.material.depthWrite = mode === 1;
+    if (shellUpper.material.userData.fres) shellUpper.material.userData.fres.value = mode === 1 ? 0 : 1;
+    shellUpper.material.needsUpdate = true;
+    if (shellUpper.children[0]) shellUpper.children[0].visible = mode !== 1;
+  }
+}
+
+/* ==================== 灯光 / 环境 / 地面（Studio 浅灰棚） ==================== */
+/* 主光来向（世界空间单位向量，指向光源）：仰角 66°、前方偏左约 20°。
+   仰角必须够高：49° 时悬空件（96 通道枪头 / 被夹起的板）的影子会斜拖到机身后方空地，
+   台面上几乎没有落影；66° 时影子基本垂直落回台面正下方。方向固定、绝不跟相机走。 */
+const KEY_LIGHT_DIR = new V3(-0.136, -0.383, 0.914).normalize();
+let stageKey = null;            // 唯一投影的主平行光
+let stageGround = null;
+let shadowCfg = null;
+let shadowCasterCount = 0, shadowReceiverCount = 0;
+
+/* 摄影棚地面：柔和的径向渐变（中性浅灰：中心 #D4D9E2、边缘退到 #C3C9D5），
+   像无缝背景纸的台面，让机箱底座有落点、也给阴影一个可以"落下来"的接收面。
+   色阶与背景同一套中性灰，且整体比白色机身低 5~8 档 —— 地面不能比机身还亮
+   （否则又变成"白色机身被浅底衬成灰"的老问题）。 */
+function groundTexture(){
+  const S = 512;
+  const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+  const g = cv.getContext('2d');
+  const rg = g.createRadialGradient(S/2, S/2, S*0.04, S/2, S/2, S*0.52);
+  rg.addColorStop(0.00, '#d4d9e2');
+  rg.addColorStop(0.58, '#cfd5e0');
+  rg.addColorStop(0.86, '#c9cfda');
+  rg.addColorStop(1.00, '#c3c9d5');
+  g.fillStyle = rg; g.fillRect(0, 0, S, S);
+  const tex = new THREE.CanvasTexture(cv);
+  if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/* 环境强度目标值（评审要求 0.7~1.0）。three r160 还没有 Scene.environmentIntensity
+   （r163 才加），所以这里做**等价实现**：把系数一次性乘到每个材质的 envMapIntensity 上
+   （WeakSet 记账，重复调用不会连乘）。出口：window.__envMode / __envIntensity / __viz.env()。 */
+const ENV_TARGET = 0.85;
+const ENV_APPLIED = new WeakSet();
+let ENV_NOW = 1.0;
+function applyEnvironmentIntensity(v){
+  ENV_NOW = v;
+  if ('environmentIntensity' in scene){
+    scene.environmentIntensity = v;
+    window.__envMode = 'scene.environmentIntensity';
+    window.__envIntensity = v;
+    return v;
+  }
+  scene.traverse(o => {
+    if (!o.isMesh && !o.isInstancedMesh) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms){
+      if (!m || ENV_APPLIED.has(m)) continue;
+      ENV_APPLIED.add(m);
+      if (m.envMapIntensity != null) m.envMapIntensity *= v;
+      m.needsUpdate = true;
+    }
+  });
+  window.__envMode = 'per-material envMapIntensity ×' + v;
+  window.__envIntensity = v;
+  return v;
+}
+
+function buildStage(){
+  const center = sceneBox.getCenter(new V3());
+  const size = sceneBox.getSize(new V3());
+  const span = Math.max(size.x, size.y, 1200) * 0.75;
+
+  if (WPF){
+    const headlight = new THREE.DirectionalLight(0xffffff, 1.0);
+    headlight.name = '__headlight';
+    headlight.castShadow = false;
+    scene.add(headlight); scene.add(headlight.target);
+    window.__headlight = headlight;
+    updateHeadlight();
+    scene.background = new THREE.Color(0x3d3d3d);
+    return;
+  }
+
+  scene.background = gradientBackground();
+  try {
+    scene.environment = buildStudioEnv();
+    applyEnvironmentIntensity(ENV_TARGET);      // 0.85（评审 0.7~1.0）
+  } catch (e){ console.warn('env', e); }
+
+  /* 布光清单（浅灰棚）：
+     · HemisphereLight 1.0 —— 近白天光 + 浅灰地面反光，作为整体环境托底
+     · DirectionalLight 主光（唯一投影）—— 固定方向的**高位**暖白光（仰角 66°）
+     · DirectionalLight 轮廓光 —— 冷蓝，从左后方压边
+     · DirectionalLight 补光 —— 右后方斜上，把深色载架从死黑里拉出来（约主光 28%）
+     · DirectionalLight 正前补光 —— 正前方略偏右（约主光 25%），抬亮正面立柱 / 底梁 */
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xc6cfdb, 0.60);
+  hemi.name = 'hemi';
+  scene.add(hemi);
+
+  /* 主光仰角：旧值 dir=(-0.42,-0.80,1.05) 仰角只有 49°，影子斜着甩到机身后方空地上。
+     新值抬到 66°（顶偏前 22° 左右）—— 悬空件的落影垂直落回台面，仍保持"方向固定、
+     不跟相机"（阴影稳定性靠这一条）。setupShadows() 用同一个 KEY_LIGHT_DIR。 */
+  const key = new THREE.DirectionalLight(0xfff4e8, 1.45);
+  key.name = 'key';
+  key.position.copy(center).addScaledVector(KEY_LIGHT_DIR, span * 3.0);
+  key.target.position.copy(center);
+  key.castShadow = SHADOW_ON;
+  scene.add(key); scene.add(key.target);
+  stageKey = key;
+
+  const rim = new THREE.DirectionalLight(0xd8e6ff, 0.45);
+  rim.name = 'rim';
+  rim.position.copy(center).add(new V3(span * 0.75, span * 1.30, span * 0.95));
+  rim.target.position.copy(center);
+  scene.add(rim); scene.add(rim.target);
+
+  const fill = new THREE.DirectionalLight(0xffffff, 0.44);
+  fill.name = 'fill';
+  fill.position.copy(center).add(new V3(span * 1.0, -span * 0.85, span * 0.60));
+  fill.target.position.copy(center);
+  scene.add(fill); scene.add(fill.target);
+
+  // 正前补光（主光 30%）：正面立柱 / 底梁是纯 -Y 法线，主光仰角抬高后它们只会更暗，
+  // 必须有一盏低位正前光把它们抬到"亮于背景"。低强度、无投影、方向固定。
+  const frontFill = new THREE.DirectionalLight(0xf6f9ff, 0.44);
+  frontFill.name = 'frontFill';
+  frontFill.position.copy(center).add(new V3(span * 0.10, -span * 1.60, span * 0.28));
+  frontFill.target.position.copy(center);
+  scene.add(frontFill); scene.add(frontFill.target);
+
+  // 台面 / 地面：中性浅灰径向渐变 + 接阴影
+  stageGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(span * 9, span * 9),
+    new THREE.MeshStandardMaterial({color: new THREE.Color(0xc9cfda), roughness: 0.94,
+                                    metalness: 0.0, envMapIntensity: 0.45,
+                                    map: groundTexture()}));
+  stageGround.position.set(center.x, center.y, sceneBox.min.z - 0.6);
+  stageGround.name = '__ground';
+  stageGround.receiveShadow = SHADOW_ON;
+  stageGround.castShadow = false;
+  scene.add(stageGround);
+}
+
+/* ==================== 阴影：谁投 / 谁收 / 阴影相机 ====================
+   1) 阴影相机（正交范围 / near / far）由包围盒算出；**方向固定、绝不跟相机走**
+      （跟相机走正是以前"手臂一动阴影就狂闪"的根因）。
+      整机视锥由全景包围盒算一次；进入作业特写时再**收紧到作业包围盒**（见 setShadowFocus），
+      离开特写恢复整机视锥 —— 2048² 铺满近 2m 时一个 texel ≈ 1.2mm，特写里 8 通道影子会糊成团。
+   2) 投射：三条臂的全部件 + 尺寸最大的若干耗材；其余件只接收。1975 件全开投射的
+      真实代价是每个渲染帧多 1900+ 个 depth draw call，会掉帧，这里按语义挑。
+   3) 接收：台面/地面/机箱/全部耗材。 */
+let shadowFullBox = null;      // 整机视锥（离开作业特写时恢复用）
+let shadowFocusKey = '';       // 当前视锥的量化签名：同签名直接返回（幂等，不闪）
+/* 把"世界空间要覆盖的盒子"算成主光的正交视锥（左/右/上/下/near/far），
+   并把 near/far/bias 一次性写进 shadow.camera。抽出独立函数是为了作业特写能收紧视锥。 */
+function applyShadowFrustum(worldBox, tag){
+  const key = stageKey;
+  if (!SHADOW_ON || !key || !worldBox || worldBox.isEmpty()) return null;
+  const center = worldBox.getCenter(new V3());
+  const radius = Math.max(300, worldBox.getSize(new V3()).length() * 0.5);
+  const dist = radius * 2.0;
+  key.position.copy(center).addScaledVector(KEY_LIGHT_DIR, dist);
+  key.target.position.copy(center);
+  key.target.updateMatrixWorld();
+  key.updateMatrixWorld(true);
+
+  // 把包围盒 8 个角投到光空间，取实际正交范围（不写死数值）
+  const probe = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1);
+  probe.position.copy(key.position);
+  probe.up.set(0, 1, 0);
+  probe.lookAt(center);
+  probe.updateMatrixWorld(true);
+  const inv = probe.matrixWorldInverse;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  let z0 = Infinity, z1 = -Infinity;
+  const p = new V3();
+  for (let i = 0; i < 8; i++){
+    p.set(i & 1 ? worldBox.max.x : worldBox.min.x,
+          i & 2 ? worldBox.max.y : worldBox.min.y,
+          i & 4 ? worldBox.max.z : worldBox.min.z).applyMatrix4(inv);
+    if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x;
+    if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y;
+    if (p.z < z0) z0 = p.z; if (p.z > z1) z1 = p.z;
+  }
+  const pad = 1.02;
+  const sc = key.shadow.camera;
+  sc.left = x0 * pad; sc.right = x1 * pad;
+  sc.bottom = y0 * pad; sc.top = y1 * pad;
+  sc.near = Math.max(1, -z1 - 20);
+  sc.far = -z0 + 20;
+  sc.updateProjectionMatrix();
+
+  const MAP = 2048;
+  key.shadow.mapSize.set(MAP, MAP);
+  const texelWorld = Math.max(x1 - x0, y1 - y0) / MAP;      // 一个阴影 texel ≈ 多少 mm
+  const depth = sc.far - sc.near;
+  // bias 折成"约 1 个 mm"的深度偏移（按 near/far 归一化，随场景尺度自适应）；
+  // normalBias 沿法线外推 1.5 个 texel，并夹在 0.5~1.5mm（太小出 acne，太大 peter-pan）。
+  key.shadow.bias = -Math.min(0.0025, 1.0 / Math.max(1, depth));
+  key.shadow.normalBias = Math.min(1.5, Math.max(0.5, texelWorld * 1.5));
+  key.shadow.radius = 2.5;                                  // PCFSoft 的柔化半径
+  key.shadow.needsUpdate = true;
+
+  shadowCfg = {
+    mapSize: MAP, texelWorld: +texelWorld.toFixed(3),
+    bias: key.shadow.bias, normalBias: +key.shadow.normalBias.toFixed(3),
+    camera: {left: +sc.left.toFixed(1), right: +sc.right.toFixed(1),
+             top: +sc.top.toFixed(1), bottom: +sc.bottom.toFixed(1),
+             near: +sc.near.toFixed(1), far: +sc.far.toFixed(1)},
+    lightPos: key.position.toArray().map(v => +v.toFixed(1)),
+    lightTarget: key.target.position.toArray().map(v => +v.toFixed(1)),
+    lightDir: KEY_LIGHT_DIR.toArray().map(v => +v.toFixed(3)),
+    casters: shadowCasterCount, receivers: shadowReceiverCount,
+    followCamera: false,
+    scope: tag || 'full',
+  };
+  return shadowCfg;
+}
+/* 整机视锥（含地面）：影子落在地面上，视锥不够大就会出现"影子被切" */
+function fullShadowBox(){
+  const b = (shadowFullBox || sceneBox).clone();
+  b.min.z = Math.min(b.min.z, sceneBox.min.z) - 1;
+  return b;
+}
+/* 作业特写：把阴影视锥收紧到当前作业包围盒（含它在台面上的落影区）。
+   幂等：包围盒先量化（中心 100mm、尺寸 150mm 网格，另加 120mm 余量）再比签名，
+   签名没变就什么都不做 —— 逐帧播放不会因为视锥来回抖而闪。 */
+function setShadowFocus(b){
+  if (!SHADOW_ON || !stageKey) return;
+  if (!b || b.isEmpty()){
+    if (shadowFocusKey === 'full') return;
+    shadowFocusKey = 'full';
+    applyShadowFrustum(fullShadowBox(), 'full');
+    return;
+  }
+  const bb = b.clone();
+  // 光仰角 66°：高度 h 的件，影子在地面上最多偏 h/tan(66°) —— 视锥要连落影区一起框住
+  const h = Math.max(1, bb.max.z - sceneBox.min.z);
+  const sl = h / Math.tan(66 * Math.PI / 180) + 40;
+  bb.min.x -= sl; bb.max.x += sl;
+  bb.min.y -= sl; bb.max.y += sl;
+  const c = bb.getCenter(new V3()), s = bb.getSize(new V3());
+  const QC = 100, QS = 150, PAD = 120;
+  const qc = (v) => Math.round(v / QC) * QC;
+  const qsz = (v) => Math.max(QS, Math.round(v / QS) * QS);
+  const cx = qc(c.x), cy = qc(c.y), cz = qc(c.z);
+  const sx = qsz(s.x), sy = qsz(s.y), sz = qsz(s.z);
+  const sig = [cx, cy, cz, sx, sy, sz].join('|');
+  if (sig === shadowFocusKey) return;
+  shadowFocusKey = sig;
+  applyShadowFrustum(new THREE.Box3(
+    new V3(cx - sx / 2 - PAD, cy - sy / 2 - PAD, sceneBox.min.z - 1),
+    new V3(cx + sx / 2 + PAD, cy + sy / 2 + PAD, cz + sz / 2 + PAD)), 'focus');
+}
+function setupShadows(box){
+  if (!SHADOW_ON) return;
+  const key = stageKey;
+  if (!key) return;
+  shadowFullBox = box.clone();
+
+  // ---- 谁投射 ----
+  let casters = 0;
+  for (const rig of ARM_LIST){                              // 三条臂的全部件
+    if (!rig.xAxis) continue;
+    rig.xAxis.traverse(o => {
+      if (o.isMesh || o.isInstancedMesh){ o.castShadow = true; casters++; }
+    });
+  }
+  /* 耗材：labware_meta 认得的那些（孔板 / 储液槽 / 枪头盒 / 巢 / 废液槽）全部投，
+     因为它们又薄又小、又正好压在台面上，是浅底上最需要"贴住"的东西；
+     再加上台面盒里**尺寸最大的几个**（机箱底座 / 侧板，用它们给地面落一个机器的大影）。 */
+  const metaLab = (timeline && timeline.labware_meta) || {};
+  const seen = new Set();
+  const addRec = (rec) => {
+    if (!rec || seen.has(rec.uid)) return;
+    seen.add(rec.uid);
+    for (const m of (rec.meshes || [])){ if (m){ m.castShadow = true; casters++; } }
+  };
+  for (const label in metaLab){
+    const m = metaLab[label];
+    const rec = m && (byUid.get(m.uid) || byUid.get(label));
+    if (rec) addRec(rec);
+  }
+  const ranked = [...byUid.values()].map(rec => {
+    const b = new THREE.Box3().setFromObject(rec.group);
+    const s = b.isEmpty() ? new V3() : b.getSize(new V3());
+    return {rec, area: s.x * s.y, s};
+  }).filter(o => o.area > 2500 && o.s.z > 3).sort((a, b) => b.area - a.area).slice(0, 12);
+  for (const o of ranked) addRec(o.rec);
+
+  // ---- 谁接收 ----
+  let receivers = 0;
+  scene.traverse(o => {
+    if (!(o.isMesh || o.isInstancedMesh)) return;
+    if (o === stageGround) return;
+    if (o.name === '__ruler' || o.name === 'wellLiquid' || o.name === 'wellMeniscus') return;
+    if (/^__(baseContact|cabin)/.test(o.name || '')) return;   // 遮挡贴片 / 机舱底衬不接影
+    /* 半透件是否接影：opacity < 0.30 的一律不接（透明顶罩、玻璃罩）；
+       0.30 以上的（96 孔板 / 深孔板 0.34）**要接** —— 枪头悬在孔板上方时，
+       板上那 8 道细影正是"枪头有没有偏心 / 压筋"的目检依据。 */
+    if (o.material && o.material.transparent && o.material.opacity < 0.30) return;
+    o.receiveShadow = true; receivers++;
+  });
+  shadowCasterCount = casters;
+  shadowReceiverCount = receivers;
+  // 整机视锥（含地面落影区）算一次；之后只在作业特写进出时收紧 / 恢复
+  shadowFocusKey = '';
+  setShadowFocus(null);
+}
+
+/* ==================== 接触阴影（浅底轻量版） ====================
+   历史问题：`?contact=1` 那版把灰色贴片直接铺在物件底面正下方，半透明孔板一透，
+   板面中间就叠出一块灰斑 → "变脏"，被关掉。
+   这一版的三条约束保证干净：
+     1) **中心挖空**：贴片是一圈"环形"渐变（alpha 在 footprint 内恒为 0），
+        只在轮廓外侧 12~16mm 处达到峰值再平滑衰减 —— 板面中间永远不会有灰。
+     2) 只给"确实落在台面上的耗材"（labware_meta 里有 uid 的），且每件最多一片；
+        被夹爪抬起来的板单片隐藏（空中的板交给真实阴影贴图）。
+     3) 透明度压到 ≤0.22、颜色是中灰（不是纯黑），底是浅灰 → 只做"贴住台面"的暗示。
+*/
+const contactShadows = [];
+const CONTACT_TEX = new Map();
+function contactRingTexture(ru, rv){
+  const key = ru.toFixed(2) + '_' + rv.toFixed(2);
+  const hit = CONTACT_TEX.get(key);
+  if (hit) return hit;
+  const S = 128;
+  const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+  const g = cv.getContext('2d');
+  const img = g.createImageData(S, S);
+  const d = img.data;
+  const PEAK = 0.30;      // 峰值 alpha（再乘 material.opacity）
+  for (let y = 0; y < S; y++){
+    for (let x = 0; x < S; x++){
+      const u = (x + 0.5) / S * 2 - 1, v = (y + 0.5) / S * 2 - 1;
+      // 超椭圆距离：n=4 让"洞"的四个角鼓到 footprint 外面，绝不会压到物件本体
+      const du = Math.abs(u) / ru, dv = Math.abs(v) / rv;
+      const e = Math.pow(Math.pow(du, 4) + Math.pow(dv, 4), 0.25);
+      let a = 0;
+      if (e > 1.0){
+        const t = Math.min(1, (e - 1.0) / 0.45);          // 0 → 1 由内向外
+        a = PEAK * Math.sin(Math.PI * Math.min(1, t)) ;   // 中段最暗，边缘归零
+        if (t >= 1) a = 0;
+      }
+      const i = (y * S + x) * 4;
+      d[i] = 62; d[i+1] = 71; d[i+2] = 82; d[i+3] = Math.round(a * 255);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(cv);
+  if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+  CONTACT_TEX.set(key, tex);
+  return tex;
+}
+function buildContactShadows(){
+  if (!CONTACT_ON) return;
+  const meta = (timeline && timeline.labware_meta) || {};
+  const MARGIN = 14;                     // 环宽（mm）
+  let n = 0;
+  for (const label in meta){
+    const m = meta[label];
+    const rec = (m && (byUid.get(m.uid) || byUid.get(label))) || null;
+    if (!rec || !rec.group) continue;
+    rec.group.updateWorldMatrix(true, true);
+    const b = new THREE.Box3().setFromObject(rec.group);
+    if (b.isEmpty()) continue;
+    const s = b.getSize(new V3());
+    if (s.x < 20 || s.y < 20) continue;             // 太小的件不做（碎点 = 脏）
+    const ru = s.x / (s.x + 2 * MARGIN), rv = s.y / (s.y + 2 * MARGIN);
+    const geo = new THREE.PlaneGeometry(s.x + 2 * MARGIN, s.y + 2 * MARGIN);
+    const mat = new THREE.MeshBasicMaterial({
+      map: contactRingTexture(ru, rv), transparent: true, opacity: 0.85,
+      depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = '__contact';
+    mesh.renderOrder = 2;
+    // 挂在耗材自己的 group 上：位置跟着板走，被抬起来时隐藏 → 不会拖一块灰斑在空中。
+    // 台面坐标系 Z 向上 → 水平贴片就是 XY 平面，不需要旋转。
+    mesh.position.set((b.min.x + b.max.x) / 2 - rec.origin.x,
+                      (b.min.y + b.max.y) / 2 - rec.origin.y,
+                      b.min.z + 0.6 - rec.origin.z);
+    rec.group.add(mesh);
+    contactShadows.push({rec, mesh});
+    n++;
+  }
+  updateContactShadows();
+  window.__contactCount = n;
+}
+function updateContactShadows(){
+  for (const c of contactShadows){
+    // 被夹爪抬走的板：接触阴影收起（空中的板由真实阴影贴图给落影）
+    c.mesh.visible = (c.rec.group.parent === deck);
+  }
+}
+
+/* ==================== 整机贴地接触影（底座专用） ====================
+   为什么单独加一片：真实阴影贴图（PCFSoft）在底座与地面的交界处会留一条"亮缝"，
+   整机看起来像贴纸浮在台面上。这里沿**底座包围盒**铺一张压得很低的柔和衰减矩形贴片：
+   中心（大部分被底座本身挡住）最深，向外 30~60mm 平滑归零，只露出底座四周那一圈暗缝。
+   纯遮挡用途，不参与 LOS、不接影、不投影。 */
+function baseContactTexture(sx, sy, G){
+  const S = 256;
+  const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+  const g = cv.getContext('2d');
+  const img = g.createImageData(S, S);
+  const d = img.data;
+  const PEAK = 0.62;                        // 峰值 alpha（再乘 material.opacity）
+  const hx = sx / 2, hy = sy / 2;           // footprint 半宽（mm，贴片坐标中心对称）
+  const HW = hx + G, HH = hy + G;           // 贴片半宽
+  const SIG = Math.max(6, G * 0.42);        // 高斯 σ（mm）：G=70 时 ≈ 29mm
+  for (let y = 0; y < S; y++){
+    for (let x = 0; x < S; x++){
+      const u = (x + 0.5) / S * 2 - 1, v = (y + 0.5) / S * 2 - 1;
+      // 到 footprint 的"外侧距离"（mm）：矩形外 δx、δy 取较大的那个
+      const dx = Math.max(0, Math.abs(u * HW) - hx);
+      const dy = Math.max(0, Math.abs(v * HH) - hy);
+      const dist = Math.max(dx, dy);
+      const a = PEAK * Math.exp(-(dist * dist) / (2 * SIG * SIG));   // 内部 ≈ 峰值，向外高斯衰减
+      const i = (y * S + x) * 4;
+      d[i] = 56; d[i+1] = 64; d[i+2] = 76; d[i+3] = Math.round(a * 255);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(cv);
+  if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+let baseContact = null;
+function buildBaseContactShadow(){
+  if (!CONTACT_ON) return;
+  const src = shellLower || null;
+  if (!src) return;
+  const b = new THREE.Box3().setFromObject(src);
+  if (b.isEmpty()) return;
+  const s = b.getSize(new V3());
+  const GROW = 70;                                   // 向外多铺 70mm，高斯衰减就落在这圈里
+  const geo = new THREE.PlaneGeometry(s.x + 2 * GROW, s.y + 2 * GROW);
+  const mat = new THREE.MeshBasicMaterial({
+    map: baseContactTexture(s.x, s.y, GROW), transparent: true, opacity: 0.85,
+    depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+  });
+  baseContact = new THREE.Mesh(geo, mat);
+  baseContact.name = '__baseContact';
+  baseContact.userData.isLosIgnore = true;
+  baseContact.renderOrder = 2;
+  baseContact.receiveShadow = false;
+  baseContact.castShadow = false;
+  // 地面在 sceneBox.min.z - 0.6，底座底面在 b.min.z：贴片压在这两者之间
+  baseContact.position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.min.z - 0.35);
+  scene.add(baseContact);
+  window.__baseContact = 1;
+}
+
+/* ==================== 机舱遮挡底衬（挡背景，不是改原厂几何） ====================
+   现象：顶罩半透 + 机身背面 / 右侧导轨有间隙时，直接透出浅灰地面，
+   三臂在里面被"洗白"，机舱看起来是空心的。
+   这里补三片**简单的暗色面片**（背面 / 右侧 / 内底），只做"挡住浅灰地面"用：
+     · 背面 y = 机身最后沿 + 4mm（在顶罩之内、台面件之外）
+     · 右侧 x = 机身最右沿 + 4mm
+     · 内底 z = 台面盒底面 + 1mm（右侧台面下沉区不再透出地面）
+   全部 userData.isLosIgnore=true（作业特写的视线判定不算它们遮挡），不投影、不接影。 */
+function buildCabinLiner(){
+  if (WPF) return;
+  const zLo = sceneBox.min.z, zHi = sceneBox.max.z;
+  const xLo = sceneBox.min.x, xHi = sceneBox.max.x;
+  const yLo = sceneBox.min.y, yHi = sceneBox.max.y;
+  const mat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0x66707e), roughness: 0.92, metalness: 0.0,
+    side: THREE.DoubleSide, envMapIntensity: 0.25,
+  });
+  const grp = new THREE.Group();
+  grp.name = '__cabinLiner';
+  const mk = (w, h, name) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    m.name = name;
+    m.userData.isLosIgnore = true;
+    m.castShadow = false; m.receiveShadow = false;
+    m.renderOrder = 1;
+    grp.add(m);
+    return m;
+  };
+  // 背面（法线朝 -Y，正对机舱）：竖直平面，覆盖机舱整个高度
+  const back = mk(xHi - xLo + 20, zHi - zLo - 8, '__cabinBack');
+  back.rotation.set(Math.PI / 2, 0, 0);              // 平面局部 +Z 法线 → -Y
+  back.position.set((xLo + xHi) / 2, yHi - 6, (zLo + zHi) / 2 - 2);
+  // 右侧（法线朝 -X）
+  const right = mk(zHi - zLo - 8, yHi - yLo + 20, '__cabinRight');
+  right.rotation.set(0, -Math.PI / 2, 0);            // 平面局部 +Z 法线 → -X
+  right.position.set(xHi - 6, (yLo + yHi) / 2, (zLo + zHi) / 2 - 2);
+  // 内底（水平，法线朝 +Z）：压在下机身底座之内（底座盒再收 4mm），
+  // 只在右侧台面下沉区露出 —— 挡住"透过下沉区看到浅灰地面"。
+  let baseBox = null;
+  for (const g of deck.children){
+    if (/base unit/i.test(String(g.name || ''))){ baseBox = new THREE.Box3().setFromObject(g); break; }
+  }
+  if (!baseBox || baseBox.isEmpty()) baseBox = new THREE.Box3().setFromObject(shellLower || deck);
+  const IN = 4;
+  const floor = mk(Math.max(1, baseBox.max.x - baseBox.min.x - 2 * IN),
+                   Math.max(1, baseBox.max.y - baseBox.min.y - 2 * IN), '__cabinFloor');
+  floor.position.set((baseBox.min.x + baseBox.max.x) / 2, (baseBox.min.y + baseBox.max.y) / 2,
+                     baseBox.min.z + 1.0);
+  scene.add(grp);
+  window.__cabinLiner = 3;
+}
+
+/* 三臂全景取景盒：台面包围盒 ∪ 三条臂当前世界包围盒 ∪ 三条臂的停泊 X / 行程 X。
+   修复后三条臂停得很开（mca96 X≈233.7 / liha X≈409.7 / cga X≈1671.4，扫描后 LiHa 到 1536.8），
+   只按台面盒取景会把两头的臂切出画面。 */
+function armsWorldBox(){
+  const b = new THREE.Box3();
+  for (const rig of ARM_LIST){
+    if (!rig.xAxis) continue;
+    rig.xAxis.updateWorldMatrix(true, true);
+    b.expandByObject(rig.xAxis);
+  }
+  return b;
+}
+function overviewBox(){
+  const b = sceneBox.isEmpty()
+    ? new THREE.Box3(new V3(-1000, -400, -200), new V3(1000, 600, 900))
+    : sceneBox.clone();
+  const ab = armsWorldBox();
+  if (!ab.isEmpty()) b.union(ab);
+  const d = timeline && timeline.arm_dispatch;
+  if (d){
+    if (d.park) for (const k in d.park) b.expandByPoint(new V3(+d.park[k], b.min.y, b.min.z));
+    if (d.arms_x) for (const k in d.arms_x) for (const x of d.arms_x[k])
+      b.expandByPoint(new V3(+x, b.min.y, b.min.z));
+  }
+  return b;
+}
+
+function frameFromBox(box){
+  const c = box.getCenter(new V3());
+  const r = sceneRadius();
+  if (WPF){
+    const dist = 1.5 * r;
+    const az = THREE.MathUtils.degToRad(Number(qs.get('az') ?? 270));
+    const el = THREE.MathUtils.degToRad(Number(qs.get('el') ?? 6));
+    camUpZ();
+    camera.position.set(c.x + dist * Math.cos(el) * Math.cos(az),
+                        c.y + dist * Math.cos(el) * Math.sin(az),
+                        c.z + dist * Math.sin(el));
+    controls.target.copy(c);
+    camera.lookAt(c); controls.update();
+    return;
+  }
+  camUpZ();
+  overviewFit();
+  viewMode = 'overview';
+  setShadowFocus(null);
+  document.querySelectorAll('#bar [data-view]').forEach(b => {
+    b.classList.toggle('on', b.dataset.view === 'overview');
+  });
+}
+function camUpZ(){ camera.up.set(0, 0, 1); }
+/* 全景取景（唯一入口）：FOV 30°、俯角 21°、留白 28%，
+   再把构图整体往右下挪一点（左上 HUD / 右上步骤卡各占一块），让机身肩部不被浮窗压切。 */
+function overviewFit(){
+  const ob = overviewBox();
+  const dir = new V3(0.20, -1.0, 0.40).normalize();
+  const d = fitCamera(ob, dir, ob.getCenter(new V3()), 0.72);
+  const halfH = d * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const halfW = halfH * camera.aspect;
+  const right = new V3().setFromMatrixColumn(camera.matrixWorld, 0);
+  const up = new V3().setFromMatrixColumn(camera.matrixWorld, 1);
+  // target 沿"相机右"反方向 + 沿"相机上"正方向平移 → 画面里的机身向右下移动
+  const off = right.multiplyScalar(-0.030 * 2 * halfW)
+                   .add(up.multiplyScalar(0.012 * 2 * halfH));
+  camera.position.add(off);
+  controls.target.add(off);
+  camera.lookAt(controls.target);
+  controls.update();
+}
+
+/* ==================== 描边 / 刻度尺 ==================== */
+const EDGE_LABEL = /nest|carrier|grid|segment|trough|reservoir|well|plate|tips?\b|diti|waste|chute|adapter|tray|1000ul|200ul|50ul|proxy/i;
+/* 浅底描边：中深冷灰 + 略高的不透明度（原来 0x7f93ab/0.20 在深底上刚好，浅底上会被洗掉） */
+const EDGE_MAT = new THREE.LineBasicMaterial({color: 0x66788c, transparent: true,
+                                              opacity: 0.34, depthWrite: false});
+/* 孔板专用描边：孔口边缘 / 孔间筋要"看得见"，比通用描边再实一点、更冷一点 */
+const EDGE_MAT_PLATE = new THREE.LineBasicMaterial({color: 0x5d7fa3, transparent: true,
+                                                    opacity: 0.44, depthWrite: false});
+const EDGE_CACHE = new WeakMap();
+function addOutline(mesh, geom, label){
+  if (!EDGE_LABEL.test(label) || String(label).startsWith('arm_')) return;
+  const tri = geom.index ? geom.index.count / 3 : (geom.attributes.position.count / 3);
+  if (tri > 60000) return;
+  let eg = EDGE_CACHE.get(geom);
+  if (!eg){
+    eg = new THREE.EdgesGeometry(geom, 35);
+    EDGE_CACHE.set(geom, eg);
+  }
+  if (!eg.attributes.position || !eg.attributes.position.count) return;
+  const ls = new THREE.LineSegments(eg, kindOfLabel(label) === 'plate' ? EDGE_MAT_PLATE : EDGE_MAT);
+  ls.name = (mesh.name || '') + '__edge';
+  ls.userData.isOutline = true;
+  ls.renderOrder = 1;
+  mesh.add(ls);
+}
+function buildRuler(){
+  const W_MM = 1980, n = 72, H_MM = 22;
+  const cw = 4096, ch = 96;
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  const g = cv.getContext('2d');
+  // 浅底刻度尺：浅灰底 + 深灰字（原来深底浅字，在白底上会变成一道黑条）
+  g.fillStyle = '#e6eaef'; g.fillRect(0, 0, cw, ch);
+  g.fillStyle = 'rgba(90,110,135,.35)';
+  g.fillRect(0, 0, cw, 3);
+  g.fillStyle = '#465464';
+  g.font = '600 40px "Segoe UI",Arial,sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let i = 1; i <= n; i++){
+    g.fillText(String(i), (i - 0.5) / n * cw, ch * 0.60);
+  }
+  g.strokeStyle = 'rgba(90,110,135,.5)'; g.lineWidth = 2;
+  for (let i = 0; i <= n; i++){
+    const x = i / n * cw;
+    g.beginPath(); g.moveTo(x, ch * 0.06); g.lineTo(x, ch * 0.20); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(W_MM, H_MM),
+    new THREE.MeshBasicMaterial({map: tex, side: THREE.DoubleSide, toneMapped: false}));
+  mesh.position.set(990, 6, 4);
+  mesh.rotation.x = Math.PI / 2;
+  mesh.renderOrder = 4;
+  mesh.name = '__ruler';
+  scene.add(mesh);
+  return mesh;
+}
+
+/* ==================== 时间轴：预处理 ==================== */
+function precomputeMountZ(fr){
+  const n = fr.length;
+  const tz = fr.map(f => +f.tz || 0);
+  const len = fr.map(f => +f.tip_len || 0);
+  const out = new Array(n);
+  for (let i = 0; i < n; i++){
+    out[i] = {mountZ: tz[i] + (fr[i].has_tips ? len[i] : 0), u: 1};
+  }
+  const attaches = [], detaches = [];
+  for (let i = 0; i < n; i++){
+    const h = !!fr[i].has_tips, hp = i > 0 ? !!fr[i-1].has_tips : false;
+    if (h && !hp) attaches.push(i);
+    if (!h && hp) detaches.push(i);
+  }
+  // 取头：从触底帧到抬升顶点，mountZ 由 tz 平滑过渡到 tz + tipLen
+  for (const a of attaches){
+    const gripZ = tz[a], L = len[a];
+    if (!(L > 0)) continue;
+    let j = a, peak = tz[a];
+    while (j + 1 < n && tz[j+1] >= tz[j] - 0.35){
+      j++;
+      if (tz[j] > peak) peak = tz[j];
+      if (j - a > 90) break;
+    }
+    if (peak - gripZ < 1) continue;
+    for (let i = a; i <= j; i++){
+      const u = clamp01((tz[i] - gripZ) / (peak - gripZ));
+      out[i].mountZ = tz[i] + L * u;
+      out[i].u = u;
+    }
+  }
+  // 丢头：从下降起点到触底帧，mountZ 反向过渡，触底瞬间 == z_grip（零跳变）
+  for (const d of detaches){
+    if (d < 1) continue;
+    const gripZ = tz[d - 1], L = len[d - 1];
+    if (!(L > 0)) continue;
+    let j = d - 1, peak = tz[j];
+    while (j - 1 >= 0 && tz[j-1] >= tz[j] - 0.35){
+      j--;
+      if (tz[j] > peak) peak = tz[j];
+      if (d - j > 90) break;
+    }
+    if (peak - gripZ < 1) continue;
+    for (let i = j; i < d; i++){
+      const u = clamp01((tz[i] - gripZ) / (peak - gripZ));
+      out[i].mountZ = tz[i] + L * u;
+      out[i].u = u;
+    }
+  }
+  return out;
+}
+
+/* ==================== 时间轴：UI + 应用 ==================== */
+const OP_NAME = {get_tips: '取枪头', aspirate: '吸液', dispense: '放液', mix: '混匀',
+                 drop_tips: '丢枪头', move: '搬板', wash: '洗针'};
+const OP_COLOR = {get_tips: '#d99b00', aspirate: '#2b7fe0', dispense: '#0f9d8a',
+                  mix: '#8a4fd8', drop_tips: '#7b8794', move: '#d9691f'};
+/* drop_tips 在 Tecan 里有两个完全不同的动作，按**目标耗材**区分：
+   目标是非枪头盒（chute / waste / 废液槽）→「丢枪头」；
+   目标是 FCA DiTi / MCA96 DiTi 枪头盒 →「放回枪头（Set Tips Back）」。 */
+const TIP_DROP_RE = /chute|waste|trash|garbage/i;
+function labwareIsTipRack(lab){
+  if (!lab) return false;
+  const m = (timeline && timeline.labware_meta && timeline.labware_meta[lab]) || null;
+  const s = String(lab) + ' ' + String((m && m.type) || '');
+  if (TIP_DROP_RE.test(s)) return false;
+  if (m && !(m.capacity_ul > 0) && TIP_RACK_RE.test(s)) return true;
+  if (TIP_RACK_RE.test(s) && /(\d+)\s*ul/i.test(s)) return true;
+  // 只有容量定义（孔板/储液槽）的一律不算枪头盒
+  if (m && m.capacity_ul > 0) return false;
+  return /fca|diti|mca96/i.test(s) && /(\d+)\s*ul/i.test(s);
+}
+function opLabel(op, labware){
+  if (op === 'drop_tips'){
+    return labwareIsTipRack(labware) ? '放回枪头（Set Tips Back）' : '丢枪头';
+  }
+  return OP_NAME[op] || op || '运行';
+}
+
+function setupTimeline(tl){
+  preFrames = precomputeMountZ(frames);
+  motionParams = (tl && tl.motion_params) || null;
+  frameAxis = buildFrameAxis();
+  buildTipDropEvents(tl);
+  buildStepSegments(tl);
+  const el = document.getElementById('tl');
+  el.max = frames.length - 1;
+  el.disabled = false;
+  buildTicks(tl);
+  buildStepList(tl);
+  writeMotionSource();
+
+  const fps = tl.fps || 24;
+  el.addEventListener('input', () => { setPlaying(false); apply(+el.value); });
+  const f0 = Math.max(0, Math.min(frames.length - 1, parseInt(qs.get('frame') || '0', 10) || 0));
+  el.value = f0;
+  apply(f0);
+}
+
+/* --- 每帧主轴：三分量里位移最大的那个（拖时间轴 / 逐帧 / 播放都同一套口径）---
+   用于 HUD「速度」行挑 v_max：113.6 / 200 mm/s 里的 200 就是 LiHa X 的真机 MaxSpeed。
+   纯停留帧（三个分量都不动）沿用上一帧的主轴，避免读数在停顿时跳成 x。 */
+/* 旧实现的真 bug（评审 P2-2）：`i=0` 没有前一帧 → 直接回落成 'x'，于是帧 0 显示
+   「17.9 / 200 mm/s」（X 的 v_max）+「+440.0 mm/s²」（440 是 LiHa **Z** 的 a_max），
+   速度行的轴和加速度行的轴自相矛盾 —— 440 甚至比 X 自己的 a_max(300) 还大。
+   现在的判据（三步）：
+     ① i>0：用 i-1 → i 的位移；位移为 0（停留）或 i=0 时 ② 向后看 i → i+1；
+     ③ 都判不出 / 判出的轴与该帧 |a| 不自洽（|a| 比该轴 a_max 还大）→ 用 |a| 反推轴。
+   帧 0 就是这样落到 z（v_max 90、a_max 440）的。 */
+function axisLimitsOf(armKey){
+  const mp = motionParams;
+  if (!mp) return null;
+  const per = (armKey && mp.per_arm && mp.per_arm[armKey]) || null;
+  const out = {};
+  for (const ax of ['x', 'y', 'z']){
+    const rec = (per && per[ax]) || mp[ax];
+    out[ax] = rec ? {v: +rec.v_max, a: +rec.a_max} : null;
+  }
+  return out;
+}
+function axisByAccel(f, armKey){
+  const lim = axisLimitsOf(armKey);
+  if (!lim || !f || !isFinite(+f.a) || Math.abs(+f.a) < 1e-6) return null;
+  const A = Math.abs(+f.a);
+  const hit = ['x', 'y', 'z'].filter(ax => {
+    const r = lim[ax];
+    return r && isFinite(r.a) && r.a > 0 && Math.abs(A - r.a) <= Math.max(0.5, r.a * 0.01);
+  });
+  return hit.length === 1 ? hit[0] : null;
+}
+function axisByDelta(a, b, armKey){
+  const A = a && a[armKey], B = b && b[armKey];
+  if (!A || !B || !isFinite(A.x) || !isFinite(B.x)) return null;
+  const d = [Math.abs(+B.x - +A.x), Math.abs(+B.y - +A.y), Math.abs(+B.z - +A.z)];
+  const m = Math.max(d[0], d[1], d[2]);
+  return m > 1e-6 ? ['x', 'y', 'z'][d.indexOf(m)] : null;
+}
+function buildFrameAxis(){
+  const out = new Array(frames.length).fill('x');
+  let last = 'x';
+  for (let i = 0; i < frames.length; i++){
+    const f = frames[i];
+    const key = (f && f.arm) || (timeline && timeline.meta && timeline.meta.arm_executes) || 'liha';
+    // ① 前一帧 → 本帧；② 本帧 → 下一帧（帧 0 / 停留帧）；③ |a| 反推轴
+    let ax = (i > 0 && frames[i - 1].arms) ? axisByDelta(frames[i - 1].arms, f.arms, key) : null;
+    if (!ax && i + 1 < frames.length && frames[i + 1].arms){
+      ax = axisByDelta(f.arms, frames[i + 1].arms, key);
+    }
+    const acc = axisByAccel(f, key);
+    const lim = axisLimitsOf(key);
+    // 位移主轴与该帧 |a| 不自洽（a 比该轴 a_max 还大）→ 以 a 反推的轴为准
+    if (acc && (!ax || (lim && lim[ax] && Math.abs(+f.a) > lim[ax].a + 1e-6))) ax = acc;
+    if (ax) last = ax;
+    out[i] = last;
+  }
+  return out;
+}
+/* 该帧主导轴的 v_max（motion_params.per_arm[arm][axis] 优先，顶层 x/y/z 兜底） */
+function vMaxForFrame(i, f){
+  const mp = motionParams;
+  if (!mp) return null;
+  const armKey = (f && f.arm) || (mp.arm) || null;
+  const axis = frameAxis[i] || 'x';
+  const per = armKey && mp.per_arm && mp.per_arm[armKey];
+  const rec = (per && per[axis]) || mp[axis];
+  const v = rec && +rec.v_max;
+  return isFinite(v) ? v : null;
+}
+/* 运动参数来源：可折叠地放在 HUD 里，让人自证"这是从机器配置里读出来的，不是随手调的数" */
+function writeMotionSource(){
+  const d = document.getElementById('motionSrc');
+  const t = document.getElementById('motionSrcTxt');
+  if (!d || !t) return;
+  const mp = motionParams;
+  if (!mp){
+    d.hidden = true;
+    d.open = false;
+    return;
+  }
+  d.hidden = false;
+  const axisTxt = ['x', 'y', 'z'].map(a => {
+    const r = mp[a] || {};
+    return isFinite(+r.v_max) ? a.toUpperCase() + ' ' + (+r.v_max).toFixed(0) + '/' + (+r.a_max).toFixed(0) : '';
+  }).filter(Boolean).join(' · ');
+  const src = String(mp.source || '').replace(/\s+/g, ' ').trim();
+  const head = 'profile ' + (mp.profile || 'trapezoid') + ' · fps ' + (mp.fps || '—') +
+               ' · 主执行臂 ' + (mp.arm || '—') + (axisTxt ? ' · ' + axisTxt + ' mm/s,mm/s²' : '') +
+               (mp.n_range ? ' · n∈[' + mp.n_range.join(',') + ']' : '');
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  t.innerHTML = '<div style="color:#a9c0d8">' + esc(head) + '</div>' +
+                '<div style="margin-top:4px">' +
+                esc(src.length > 120 ? src.slice(0, 120) + '…' : src) + '</div>';
+  d.title = src;
+}
+/* 每个事件的 `frame` 是**该步结束帧**，所以按"运行区间"匹配才准：
+   优先用 liquid_ops / tip_ops / moves 的 [f0,f1]，否则退回 (上一步结束, 本步结束]。 */
+let stepSegs = [];
+function buildStepSegments(tl){
+  stepSegs = [];
+  const evs = tl.events || [];
+  const liq = tl.liquid_ops || [];
+  const tops = tl.tip_ops || [];
+  const mvs = tl.moves || [];
+  let prevEnd = -1;
+  for (let k = 0; k < evs.length; k++){
+    const ev = evs[k];
+    let rec = null;
+    if (ev.op === 'aspirate' || ev.op === 'dispense' || ev.op === 'mix'){
+      rec = liq.find(o => o.op === ev.op && Math.abs((o.f1 || 0) - ev.frame) <= 4 &&
+                          (!ev.labware || o.labware === ev.labware))
+         || liq.find(o => o.op === ev.op && (!ev.labware || o.labware === ev.labware));
+    } else if (ev.op === 'get_tips' || ev.op === 'drop_tips'){
+      rec = tops.find(o => o.op === ev.op && Math.abs((o.f1 || 0) - ev.frame) <= 4)
+         || tops.find(o => o.op === ev.op);
+    } else if (ev.op === 'move'){
+      rec = mvs.find(m => Math.abs(m.release_frame - ev.frame) <= 4) || mvs[0] || null;
+    }
+    const start = rec ? Math.min(rec.f0, ev.frame) : (prevEnd + 1);
+    const end = rec ? Math.max(rec.f1, ev.frame) : ev.frame;
+    stepSegs.push({k, start, end, ev, rec});
+    prevEnd = Math.max(prevEnd, ev.frame);
+  }
+  stepSegs.sort((a, b) => a.start - b.start);
+}
+function segAt(i){
+  let hit = null;
+  for (const s of stepSegs) if (s.start <= i) hit = s;
+  return hit;
+}
+/* 点击步骤 → 跳到该步最有代表性的执行帧 */
+function jumpFrameFor(seg){
+  const ev = seg.ev, rec = seg.rec;
+  if (!rec) return ev.frame;
+  if (ev.op === 'get_tips' || ev.op === 'drop_tips') return Math.round(rec.f1);
+  if (ev.op === 'aspirate' || ev.op === 'dispense')
+    return Math.round(rec.f0 + (rec.f1 - rec.f0) * 0.8);
+  if (ev.op === 'mix') return Math.round((rec.f0 + rec.f1) / 2);
+  if (ev.op === 'move') return Math.round(rec.grab_frame + (rec.release_frame - rec.grab_frame) * 0.55);
+  return ev.frame;
+}
+function buildTicks(tl){
+  const box = document.getElementById('ticks');
+  const n = frames.length;
+  if (!n) return;
+  const html = [];
+  for (const e of (tl.events || [])){
+    const p = (e.frame / Math.max(1, n - 1)) * 100;
+    const c = OP_COLOR[e.op] || '#8fb7e0';
+    html.push('<i style="left:' + p.toFixed(2) + '%;background:' + c + '"></i>');
+  }
+  box.innerHTML = html.join('');
+}
+function buildStepList(tl){
+  const listEl = document.getElementById('stepList');
+  const evs = tl.events || [];
+  if (!evs.length){ listEl.innerHTML = '<div class="step"><span class="idx">–</span><span class="tgt">本协议无步骤事件</span></div>'; return; }
+  const fmtWells = (w) => {
+    if (!w) return '';
+    const parts = String(w).split(',').map(s => s.trim()).filter(Boolean);
+    if (parts.length <= 2) return parts.join(' ');
+    return parts[0] + ' … ' + parts[parts.length - 1] + '（' + parts.length + ' 孔）';
+  };
+  listEl.innerHTML = evs.map((e, i) => {
+    const nm = opLabel(e.op, e.labware);
+    const meta = [];
+    if (e.wells) meta.push(fmtWells(e.wells));
+    if (e.volume_ul) meta.push(e.volume_ul + ' µL');
+    if (e.op === 'move' && e.note) meta.push(e.note);
+    const seg = stepSegs[i];
+    const jump = seg ? jumpFrameFor(seg) : e.frame;
+    return '<div class="step" data-f="' + jump + '" data-i="' + i + '">' +
+      '<span class="idx">' + ((e.step != null ? e.step : i) + 1) + '</span>' +
+      '<span><span class="badge b-' + e.op + '">' + nm + '</span>' +
+      '<span class="tgt">' + (e.labware || '') + '</span>' +
+      (meta.length ? '<span class="meta">' + meta.join(' · ') + '</span>' : '') +
+      '</span></div>';
+  }).join('');
+  listEl.querySelectorAll('.step').forEach(el => {
+    el.onclick = () => {
+      const f = +el.dataset.f;
+      setPlaying(false);
+      const t = document.getElementById('tl');
+      t.value = f;
+      apply(f);
+    };
+  });
+}
+function updateStepHighlight(i){
+  const seg = segAt(i);
+  const best = seg ? seg.k : -1;
+  document.querySelectorAll('#stepList .step').forEach(el => {
+    el.classList.toggle('cur', +el.dataset.i === best);
+  });
+  return seg ? seg.ev : null;
+}
+
+/* --- 单个帧的应用（唯一入口） --- */
+function apply(i){
+  if (!frames.length) return;
+  i = Math.max(0, Math.min(frames.length - 1, i | 0));
+  if (Math.abs(i - curFrame) > 2) workSnap = true;   // 大跨度拖动：作业特写相机直接到位
+  curFrame = i;
+  window.__lastApply = i;
+  const f = frames[i];
+  const pre = preFrames[i] || {mountZ: f.tz, u: 1};
+  const mountZ = (f.has_tips && f.tip_len > 0) ? pre.mountZ : f.tz;
+
+  const activeKey = f.arm || (timeline && timeline.meta && timeline.meta.arm_executes) || 'liha';
+  if (f.arms && f.arms.mca96 && f.arms.liha && f.arms.cga){
+    // 三臂逐帧位姿：三条臂同一帧、同一次赋值，全部按后端给的 arms[k].x/y/z 就位
+    for (const rig of ARM_LIST) poseArmArms(rig, f, f.arms[rig.key], activeKey);
+    armsMode = 'arms';
+  } else {
+    warnNoArms();
+    armsMode = 'legacy';
+    for (const rig of ARM_LIST){
+      if (rig.key === activeKey) poseArm(rig, f, mountZ);
+      else parkArm(rig);
+    }
+  }
+  // 搬板（需要夹爪世界矩阵已就位）
+  updatePlates(i);
+  updateContactShadows();     // 被抬起的板收起接触阴影
+  // 枪头 / 液体
+  updateTips(f, activeKey);
+  updateTipRacks(i);          // 架上被拔走的枪头（get_tips 之后一直保持已拔）
+  updateTipFall(i);           // 丢枪头 → 枪头落进废液槽的掉落副本（帧驱动、幂等）
+  updateWellLiquids(i);
+  // 作业特写取景：当前耗材的世界包围盒（随搬板一起动的真实位置）+ 其 Group（视线判定用）
+  curOwnBox = null; curOwnRoot = null;
+  if (timeline && timeline.labware_meta && f.own){
+    const info = timeline.labware_meta[f.own];
+    const rec = info && byUid.get(info.uid);
+    if (rec){
+      rec.group.updateWorldMatrix(true, true);
+      // 逐 mesh 求并集（跳过接触阴影贴片 __contact：它比耗材本体还宽 28mm，
+      // 会把包围盒撑大、把"吸头是不是正压在这件耗材上"的判定带偏）
+      curOwnBox = new THREE.Box3();
+      const mb = new THREE.Box3();
+      rec.group.traverse(o => {
+        if (!o.isMesh || o.name === '__contact' || o.visible === false) return;
+        mb.setFromObject(o);
+        if (!mb.isEmpty()) curOwnBox.union(mb);
+      });
+      if (curOwnBox.isEmpty()) curOwnBox = null; else curOwnRoot = rec.group;
+    }
+  }
+  // UI
+  updateHudFromFrame(i, f, activeKey);
+  updateCaptionAndSteps(i, f);
+}
+
+/* --- 枪头挂接 / 摘除（真父子关系） --- */
+function tipCountFor(f, rig){
+  if (!f.has_tips || !(f.tip_len > 0)) return 0;
+  if (rig.key === 'mca96') return 96;
+  if (rig.key === 'liha') return Math.min(8, Math.max(1, f.channels || 8));
+  return 0;
+}
+function ensureTipSet(rig, len, capacity){
+  if (rig.tips && Math.abs(rig.tips.len - len) < 0.01 && rig.tips.capacity === capacity) return rig.tips;
+  const count = (rig.key === 'mca96') ? 96 : 8;
+  const list = [];
+  for (let k = 0; k < count; k++) list.push(makeTip(len, capacity));
+  rig.tips = {len, capacity, list};
+  return rig.tips;
+}
+function detachAllTips(rig){
+  if (!rig.tips) return;
+  for (const tip of rig.tips.list){
+    if (tip.parent) tip.parent.remove(tip);
+  }
+}
+function updateTips(f, activeKey){
+  for (const rig of ARM_LIST){
+    if (rig.key !== activeKey) { detachAllTips(rig); continue; }
+    const want = tipCountFor(f, rig);
+    if (!want){ detachAllTips(rig); continue; }
+    const cap = tipCapacityOf(f.tip_type || (f.tip_len >= 80 ? '1000ul' : '200ul'));
+    const set = ensureTipSet(rig, f.tip_len, cap);
+    const mask = (f.ch_mask && f.ch_mask.length) ? f.ch_mask : null;
+    const vol = f.tip_vol_ul || 0;
+    if (rig.key === 'liha'){
+      for (let k = 0; k < 8; k++){
+        const tip = set.list[k];
+        const on = mask ? mask.indexOf(k) >= 0 : k < want;
+        if (on){
+          if (tip.parent !== rig.tipMounts[k]){
+            rig.tipMounts[k].add(tip);
+            tip.position.set(0, 0, 0);
+            tip.rotation.set(0, 0, 0);
+          }
+          setTipLiquid(tip, vol);
+        } else if (tip.parent){
+          tip.parent.remove(tip);
+        }
+      }
+    } else {
+      // MCA96：96 根按 8×12 网格挂在 head 的 tipMount 下
+      for (let k = 0; k < 96; k++){
+        const tip = set.list[k];
+        const c = k % 12, r = (k / 12) | 0;
+        if (tip.parent !== rig.tipMount){
+          rig.tipMount.add(tip);
+          tip.position.set((c - 5.5) * CH_PITCH, (3.5 - r) * CH_PITCH, 0);
+          tip.rotation.set(0, 0, 0);
+        }
+        setTipLiquid(tip, vol);
+      }
+    }
+  }
+}
+
+/* --- 搬板：真父子 attach / 放回 --- */
+function updatePlates(i){
+  for (const mv of moves){
+    const rec = byUid.get(mv.uid);
+    if (!rec) continue;
+    const rig = ARMS.get('cga');
+    const dx = (mv.to[0] - mv.from[0]), dy = (mv.to[1] - mv.from[1]), dz = (mv.to[2] - mv.from[2]);
+    const target = rec.origin.clone().add(new V3(dx, dy, dz));
+    if (rig && i >= mv.grab_frame && i < mv.release_frame){
+      // 抓持中：作为 cga_plateMount 的**真子节点**（局部坐标恒为 0，反复拖动不漂移）
+      if (rec.group.parent !== rig.plateMount){
+        rig.plateMount.add(rec.group);
+      }
+      rec.group.position.set(0, 0, 0);
+      rec.group.quaternion.identity();
+      rec.group.scale.set(1, 1, 1);
+    } else if (i >= mv.release_frame){
+      if (rec.group.parent !== deck) deck.add(rec.group);
+      rec.group.position.copy(target);
+      rec.group.quaternion.identity();
+      rec.group.scale.set(1, 1, 1);
+    } else {
+      if (rec.group.parent !== deck) deck.add(rec.group);
+      rec.group.position.copy(rec.origin);
+      rec.group.quaternion.identity();
+      rec.group.scale.set(1, 1, 1);
+    }
+  }
+  // 目标位置若已有另一块板：落位前后临时隐藏，杜绝 Z-fighting 双影
+  for (const mv of moves){
+    if (!mv.dst_is_plate || !mv.dst_uid) continue;
+    const dst = byUid.get(mv.dst_uid);
+    if (!dst) continue;
+    const visible = i < mv.release_frame - 2;
+    for (const it of dst.group.children) it.visible = visible;
+  }
+}
+
+/* ==================== 孔内液体（真双液面） ==================== */
+/* 饱和钴蓝（#1E7CE0~#2894F0）：不再有荧光粉青感，浅灰底下读起来像"液体"而不是发光棒 */
+const PLATE_COLORS = ['#1e7ce0', '#2894f0', '#2179d8', '#2f8ae8'];
+function plateQualifies(label, meta){
+  if (!meta) return false;
+  if (!(meta.capacity_ul > 0)) return false;
+  if (!(meta.rows > 0 && meta.cols > 0)) return false;
+  if (/nest|waste|chute|diti|tip|reservoir-lid/i.test(label)) return false;
+  return true;
+}
+function buildWellLiquids(){
+  const meta = (timeline && timeline.labware_meta) || {};
+  let pi = 0;
+  for (const label in meta){
+    const m = meta[label];
+    if (!plateQualifies(label, m)) continue;
+    const rec = byUid.get(m.uid) || byUid.get(label) || null;
+    if (!rec) continue;
+    const color = new THREE.Color(PLATE_COLORS[pi % PLATE_COLORS.length]);
+    pi++;
+    // 孔内液体：实色高亮柱 + 深度写入；材质走透明队列但排在**板壳之后**（renderOrder 8），
+    // 于是多层半透明孔壁再也压不白它 —— 任意俯仰角 / 搬板途中 8 孔 96 孔都清清楚楚。
+    const colMat = WPF ? wpfMatOf([0.10, 0.62, 0.96], [0, 0, 0], 0, [0, 0, 0], 1.0)
+                       : new THREE.MeshStandardMaterial({
+                           color: color, roughness: 0.09, metalness: 0.0,
+                           transparent: true, opacity: 0.97, depthWrite: true,
+                           emissive: color.clone().multiplyScalar(0.35), emissiveIntensity: 0.16,
+                           envMapIntensity: 1.15, side: THREE.DoubleSide,
+                         });
+    if (!WPF) colMat.renderOrder = 8;
+    const menMat = WPF ? wpfMatOf([0.62, 0.90, 1.0], [0, 0, 0], 0, [0, 0, 0], 1.0)
+                       : new THREE.MeshStandardMaterial({
+                           color: new THREE.Color(0x9ec8f4),
+                           roughness: 0.07, metalness: 0.0,
+                           emissive: new THREE.Color(0x2c66b4), emissiveIntensity: 0.18,
+                           transparent: true, opacity: 0.98, depthWrite: true,
+                           side: THREE.DoubleSide,
+                         });
+    if (!WPF) menMat.renderOrder = 8;
+
+    const radius = Math.max(1.2, (m.well_diam || 6.5) / 2 * 0.90);
+    const size = m.size || [0, 0, 0];
+    const origin = rec.origin;
+    const base = rec.base;
+    const gripOff = Math.min(Math.max(size[2] * 0.55, 2.0), size[2]);
+    const capH = Math.max(0.5, m.well_depth || 10);
+    const mmPerUl = (m.well_depth > 0 && m.capacity_ul > 0) ? m.well_depth / m.capacity_ul : 0.02;
+    const wells = [];
+    const ops = ((timeline.liquid_ops) || []).filter(o => o.uid === m.uid || o.labware === label);
+    const initial = +m.initial_vol_ul || 0;
+    for (let r = 0; r < m.rows; r++){
+      for (let c = 0; c < m.cols; c++){
+        const wx = base.x + (m.a1_x + c * m.pitch_x);
+        const wy = base.y + (m.a1_y + r * (m.row_dir || 1) * m.pitch_y);
+        const wz = base.z + ((m.z_bottom != null ? m.z_bottom : 0) - (m.pos ? m.pos[2] : base.z));
+        const lx = wx - origin.x, ly = wy - origin.y, lz = wz - origin.z;
+        const col = new THREE.Mesh(cylGeo(), colMat);
+        col.scale.set(radius, radius, 0.01);
+        col.position.set(lx, ly, lz);
+        col.name = 'wellLiquid';
+        col.visible = false;
+        rec.group.add(col);
+        const men = new THREE.Mesh(cylGeo(), menMat);
+        men.scale.set(radius * 0.98, radius * 0.98, 0.9);
+        men.position.set(lx, ly, lz);
+        men.visible = false;
+        men.name = 'wellMeniscus';
+        rec.group.add(men);
+        wells.push({row: r, col: c, key: colKey(r, c), col, men, vol: initial, h: 0});
+      }
+    }
+    liquidPlates.push({uid: m.uid, label, group: rec.group, rec, wells, initial,
+                       mmPerUl, capH, ops, radius, meta: m});
+  }
+}
+function colKey(r, c){ return String.fromCharCode(65 + r) + (c + 1); }
+function parseWells(s){
+  const out = [];
+  if (!s) return out;
+  for (const part of String(s).split(',')){
+    const p = part.trim();
+    if (!p) continue;
+    const m = p.match(/^([A-Za-z])(\d+)\s*:\s*([A-Za-z])(\d+)$/);
+    if (m){
+      const r0 = m[1].toUpperCase().charCodeAt(0) - 65, r1 = m[3].toUpperCase().charCodeAt(0) - 65;
+      const c0 = +m[2] - 1, c1 = +m[4] - 1;
+      for (let r = Math.min(r0, r1); r <= Math.max(r0, r1); r++)
+        for (let c = Math.min(c0, c1); c <= Math.max(c0, c1); c++) out.push(colKey(r, c));
+    } else {
+      const m2 = p.match(/^([A-Za-z])(\d+)$/);
+      if (m2) out.push(colKey(m2[1].toUpperCase().charCodeAt(0) - 65, +m2[2] - 1));
+    }
+  }
+  return out;
+}
+function updateWellLiquids(i){
+  for (const plate of liquidPlates){
+    // 每孔液量：initial → 依 liquid_ops 顺序推进（mix 用正弦脉动）
+    const vols = new Map();
+    for (const w of plate.wells) vols.set(w.key, plate.initial);
+    for (const op of plate.ops){
+      const keys = parseWells(op.wells);
+      if (i >= op.f1){
+        for (const k of keys) if (vols.has(k)) vols.set(k, op.vol_after);
+      } else if (i >= op.f0){
+        const span = Math.max(1, op.f1 - op.f0);
+        const u = (i - op.f0) / span;
+        let v;
+        if (op.op === 'mix'){
+          const cyc = op.cycles || 3;
+          const s = Math.sin(Math.PI * cyc * u);
+          v = op.vol_before - (op.mix_vol_ul || 0) * s * s;
+        } else {
+          v = op.vol_before + (op.vol_after - op.vol_before) * u;
+        }
+        for (const k of keys) if (vols.has(k)) vols.set(k, v);
+        break;
+      } else break;
+    }
+    for (const w of plate.wells){
+      const vol = vols.get(w.key) || 0;
+      const h = Math.min(plate.capH * 0.96, Math.max(0, vol * plate.mmPerUl));
+      w.vol = vol; w.h = h;
+      const on = h > 0.12;
+      w.col.visible = on; w.men.visible = on;
+      if (on){
+        w.col.scale.z = h;
+        w.men.position.z = w.col.position.z + h;
+      }
+    }
+  }
+}
+
+/* ==================== HUD / 字幕 ==================== */
+const TIPS_TXT = {};
+/* 读数一律用**吸头锚点的世界坐标**：新时间轴直接取 frames[i].arms[k]，
+   老时间轴回落到"轴层局部位移 + anchor"（xAxis.x 是被 anchor 减过的量，直接显示会差 9.0mm） */
+function armReadout(rig, f, activeKey){
+  if (!rig) return '—';
+  if (f && f.arms && f.arms[rig.key]){
+    const A = f.arms[rig.key];
+    return 'X ' + r1(A.x) + ' · Y ' + r1(A.y) + ' · Z ' + r1(A.z);
+  }
+  const a = rig.anchor || {x: 0, y: 0, z: 0};
+  if (rig.key === 'liha' && rig.yAxes){
+    const k = 0;
+    const x = rig.xAxis.position.x + a.x, y = rig.yAxes[k].position.y + a.y,
+          z = rig.zAxes[k].position.z + a.z;
+    return 'X ' + r1(x) + ' · Y ' + r1(y) + ' · Z ' + r1(z);
+  }
+  const y = (rig.yAxis ? rig.yAxis.position.y : 0) + a.y;
+  const z = (rig.zAxis ? rig.zAxis.position.z : 0) + a.z;
+  return 'X ' + r1(rig.xAxis.position.x + a.x) + ' · Y ' + r1(y) + ' · Z ' + r1(z);
+}
+/* 三臂 X 一览 + 最小臂间距（演示时自证"不撞"） */
+function armXList(f){
+  const A = f && f.arms;
+  if (!A || !A.mca96 || !A.liha || !A.cga) return null;
+  return [['mca96', +A.mca96.x], ['liha', +A.liha.x], ['cga', +A.cga.x]];
+}
+function minArmGap(xs){
+  let g = Infinity, pair = '';
+  for (let a = 0; a < xs.length; a++){
+    for (let b = a + 1; b < xs.length; b++){
+      const d = Math.abs(xs[a][1] - xs[b][1]);
+      if (d < g){ g = d; pair = xs[a][0] + '↔' + xs[b][0]; }
+    }
+  }
+  return {gap: g, pair};
+}
+function updateHudFromFrame(i, f, activeKey){
+  const fv = document.getElementById('frameVal');
+  const fps = (timeline && timeline.fps) || 24;
+  if (f){
+    fv.textContent = '#' + i + ' / ' + (frames.length - 1) + ' · ' + (i / fps).toFixed(2) + ' s';
+  } else fv.textContent = '静态场景';
+  document.querySelectorAll('#axes .axis').forEach(el => {
+    const key = el.dataset.arm;
+    const rig = ARMS.get(key);
+    el.classList.toggle('on', key === activeKey);
+    const v = el.querySelector('.v');
+    v.textContent = rig ? armReadout(rig, f, activeKey) : '未装配';
+  });
+  // 三臂 X + 最小臂间距（新契约 arms[] 的直接证据行，两行分开显示，避免 HUD 被省略号截断）
+  const axEl = document.getElementById('armX');
+  const agEl = document.getElementById('armGap');
+  const xs = armXList(f);
+  if (axEl && agEl){
+    if (xs){
+      const mg = minArmGap(xs);
+      axEl.textContent = r1(xs[0][1]) + ' / ' + r1(xs[1][1]) + ' / ' + r1(xs[2][1]);
+      axEl.title = 'M=mca96  L=liha  C=cga（吸头锚点世界 X，mm）';
+      agEl.textContent = mg.gap.toFixed(1) + ' mm';
+      agEl.title = '最近一对：' + mg.pair;
+      agEl.classList.toggle('bad', mg.gap < 8);
+      window.__armGap = {xs: xs.map(x => x[1]), gap: +mg.gap.toFixed(3), pair: mg.pair};
+    } else {
+      axEl.textContent = frames.length ? '（老时间轴无 arms）' : '—';
+      agEl.textContent = '—';
+      agEl.classList.remove('bad');
+      window.__armGap = null;
+    }
+  }
+  const tv = document.getElementById('tipVol');
+  if (tv){
+    const vol = f ? (f.tip_vol_ul || 0) : 0;
+    tv.textContent = (f && f.has_tips)
+      ? vol.toFixed(1) + ' µL · ' + (f.channels || 0) + ' 通道'
+      : '无枪头';
+  }
+  /* 指令速度 / 加速度（后端梯形速度曲线的逐帧标量）：
+     v = 该帧指令速度 mm/s（停泊 / 纯停留 = 0）；a = 该帧指令加速度 mm/s²（减速为负）。
+     v_max 取该帧运动主轴（frameAxis）在 motion_params.per_arm[arm] 里的真机值，
+     读数形如 "113.6 / 200 mm/s"，一眼能看出"离真机上限还剩多少"。 */
+  const spEl = document.getElementById('hudSpeed');
+  const acEl = document.getElementById('hudAcc');
+  if (spEl && acEl){
+    const hasV = !!(f && isFinite(+f.v));
+    if (hasV){
+      const v = +f.v, vm = vMaxForFrame(i, f);
+      spEl.textContent = v.toFixed(1) + (vm != null ? ' / ' + vm.toFixed(0) : '') + ' mm/s';
+      spEl.title = '当前帧指令速度 v = ' + v.toFixed(2) + ' mm/s（真机梯形曲线，fps ' +
+                   ((timeline && timeline.fps) || 24) + '）' +
+                   (vm != null ? '；主导轴 ' + String(frameAxis[i] || 'x').toUpperCase() +
+                     ' 的 MaxSpeed = ' + vm + ' mm/s（motion_params）' : '');
+      window.__hudSpeed = {v: v, vmax: vm, axis: frameAxis[i] || 'x',
+                           text: spEl.textContent, arm: (f && f.arm) || null};
+    } else {
+      spEl.textContent = '—';
+      spEl.title = '该时间轴没有 frames[i].v（旧数据）';
+      window.__hudSpeed = null;
+    }
+    const hasA = !!(f && isFinite(+f.a));
+    if (hasA){
+      const a = +f.a;
+      acEl.textContent = (a > 0 ? '+' : '') + a.toFixed(1) + ' mm/s²';
+      acEl.classList.toggle('neg', a < -0.05);
+      acEl.title = '当前帧指令加速度 a = ' + a.toFixed(2) + ' mm/s²（负值 = 减速段）';
+      window.__hudAcc = {a: a, text: acEl.textContent};
+    } else {
+      acEl.textContent = '—';
+      acEl.classList.remove('neg');
+      window.__hudAcc = null;
+    }
+  }
+  const gs = document.getElementById('gripState');
+  if (gs){
+    if (f && f.grip_open != null){
+      const o = f.grip_open;
+      gs.textContent = o > 0.9 ? '张开' : (o < 0.1 ? '夹紧' : '动作中 ' + o.toFixed(2));
+    } else gs.textContent = '—';
+  }
+  const lbl = document.getElementById('tlLabel');
+  if (lbl){
+    lbl.textContent = f ? ('#' + i + '  ' + opLabel(f.op, f.label || f.own)) : '—';
+  }
+  const sl = document.getElementById('tl');
+  if (sl && +sl.max > 0){
+    sl.style.setProperty('--p', ((i / Math.max(1, frames.length - 1)) * 100).toFixed(2) + '%');
+  }
+}
+function updateCaptionAndSteps(i, f){
+  const ev = updateStepHighlight(i);
+  const cap = document.getElementById('caption');
+  if (ev){
+    const nm = opLabel(ev.op, ev.labware);
+    const bits = ['<b>第 ' + ((ev.step != null ? ev.step : 0) + 1) + ' 步 · ' + nm + '</b>'];
+    if (ev.op !== 'move' && ev.labware) bits.push(ev.labware);
+    if (ev.wells){
+      const ws = parseWells(ev.wells);
+      bits.push(ws.length > 2 ? ws[0] + '…' + ws[ws.length - 1] + '（' + ws.length + ' 孔）' : ws.join(' '));
+    }
+    if (ev.volume_ul) bits.push(ev.volume_ul + ' µL');
+    if (ev.op === 'move'){
+      const mv = moves.find(x => Math.abs(x.release_frame - ev.frame) <= 4) || moves[0];
+      if (mv) bits.push(mv.name + (mv.dst_name ? ' → ' + mv.dst_name : ''));
+    }
+    cap.style.display = 'block';
+    cap.innerHTML = bits.join(' · ');
+  } else cap.style.display = 'none';
+}
+
+/* ==================== 播放控制 ==================== */
+function setPlaying(v){
+  playing = v;
+  const b = document.getElementById('btnPlay');
+  if (b){ b.textContent = v ? '❚❚' : '▶'; b.classList.toggle('on', v); }
+  if (v){ lastTs = 0; acc = 0; requestAnimationFrame(loop); }
+}
+let lastTs = 0, acc = 0;
+function loop(ts){
+  if (!playing) return;
+  requestAnimationFrame(loop);
+  const sl = document.getElementById('tl');
+  const sel = document.getElementById('speed');
+  if (!sl) return;
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(1500, ts - lastTs);
+  lastTs = ts;
+  const fps = (timeline && timeline.fps) || 24;
+  const mult = parseFloat(sel && sel.value) || 1;
+  const stepMs = 1000 / fps;
+  /* 每帧最多追多少步：跟倍速走（4× → 96 步 = 4 s 的动画量/帧）。
+     以前是固定 8 步：正常 60fps 没问题，但在软件渲染 / 低帧率环境（rAF 只有 1 fps）
+     里 acc 每帧能攒 4×dt，却只被允许走 8 步，4× 就永远追不上轨 —— 614 帧要放一分多钟，
+     用户会以为"倍速没用"。按倍速放大步数上限，等价于"按墙上时间对齐、允许丢帧"，
+     这也是播放器该有的行为。acc 同样按这个口径夹住，避免低帧率下无限累积。 */
+  const maxSteps = Math.max(8, Math.ceil(mult * 24));
+  acc = Math.min(acc + dt * mult, stepMs * maxSteps);
+  let guard = 0;
+  while (acc >= stepMs && guard++ < maxSteps){
+    acc -= stepMs;
+    let i = (+sl.value) + 1;
+    if (i > +sl.max) i = 0;
+    sl.value = i;
+    apply(i);
+  }
+  // 诊断出口：这一渲染帧推进了几帧（4× 应为 96；老实现无论倍速都只有 8）
+  window.__playDbg = {dt: Math.round(dt), mult, steps: guard, frame: +sl.value};
+}
+function step(n){
+  const sl = document.getElementById('tl');
+  if (!sl || !frames.length) return;
+  setPlaying(false);
+  let i = (+sl.value) + n;
+  if (i > +sl.max) i = 0;
+  if (i < 0) i = +sl.max;
+  sl.value = i;
+  apply(i);
+}
+
+/* ==================== UI 绑定 ==================== */
+function buildUIHooks(){
+  buildWellLiquids();
+  window.__setView = setView;
+  window.__cam = (px, py, pz, tx, ty, tz) => {
+    workView = false; followMode = false;
+    camera.position.set(px, py, pz);
+    controls.target.set(tx, ty, tz);
+    camera.up.set(0, 0, 1);
+    camera.lookAt(controls.target);
+    controls.update();
+  };
+  window.__applyFrame = (n) => { setPlaying(false); const sl = document.getElementById('tl');
+    if (sl) sl.value = n; apply(n); };
+
+  const play = document.getElementById('btnPlay');
+  if (play) play.onclick = () => setPlaying(!playing);
+  const prev = document.getElementById('btnPrev');
+  if (prev) prev.onclick = () => step(-1);
+  const next = document.getElementById('btnNext');
+  if (next) next.onclick = () => step(1);
+
+  document.querySelectorAll('#bar [data-view]').forEach(b => {
+    b.onclick = () => setView(b.dataset.view);
+  });
+  const bs = document.getElementById('btnShell');
+  if (bs){
+    bs.onclick = () => applyShellMode((shellMode + 1) % 3);
+    applyShellMode(shellMode);
+  }
+  const bm = document.getElementById('btnMode');
+  if (bm){
+    bm.textContent = WPF ? '原版 WPF' : '美学';
+    bm.classList.toggle('on', WPF);
+    bm.onclick = () => {
+      const q = new URLSearchParams(location.search);
+      if (WPF) q.delete('wpf'); else q.set('wpf', '1');
+      location.search = q.toString();
+    };
+  }
+  const ht = document.getElementById('hudToggle');
+  if (ht) ht.onclick = () => {
+    const h = document.getElementById('hud');
+    h.classList.toggle('mini');
+    ht.textContent = h.classList.contains('mini') ? '+' : '−';
+  };
+  const st = document.getElementById('stepsToggle');
+  if (st) st.onclick = () => {
+    const s = document.getElementById('steps');
+    s.classList.toggle('mini');
+    st.textContent = s.classList.contains('mini') ? '+' : '−';
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && /input|select|textarea/i.test(e.target.tagName)) return;
+    if (e.code === 'Space'){ e.preventDefault(); setPlaying(!playing); }
+    else if (e.code === 'ArrowRight'){ e.preventDefault(); step(1); }
+    else if (e.code === 'ArrowLeft'){ e.preventDefault(); step(-1); }
+  });
+
+  // 双击聚焦任意耗材
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  canvas.addEventListener('dblclick', (ev) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1,
+            -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(scene.children, true);
+    for (const h of hits){
+      const o = h.object;
+      if (!o || (o.userData && o.userData.isOutline)) continue;
+      if (o.name === '__ruler' || o.name === '__ground') continue;
+      if (o.name === 'wellLiquid' || o.name === 'wellMeniscus') continue;
+      if (o.name === 'cga_fingerBlade') continue;
+      let lbl = o.name, p = o.parent;
+      while (!lbl && p && p !== scene){ lbl = p.name || ''; p = p.parent; }
+      const b = (lbl && boxByLabelOf(lbl)) || new THREE.Box3().setFromObject(o);
+      if (b && !b.isEmpty()){
+        workView = false; followMode = false;
+        document.querySelectorAll('#bar [data-view]').forEach(x => x.classList.remove('on'));
+        viewMode = 'focus';
+        flyToBox(b);
+      }
+      break;
+    }
+  });
+}
+
+/* 标签包围盒（延迟构建） */
+const boxByLabel = new Map();
+let labelBoxesBuilt = false;
+function ensureLabelBoxes(){
+  if (labelBoxesBuilt) return;
+  labelBoxesBuilt = true;
+  for (const [k, arr] of byLabel){
+    const b = new THREE.Box3();
+    for (const m of arr) b.expandByObject(m);
+    if (!b.isEmpty()) boxByLabel.set(k, b);
+  }
+}
+function boxByLabelOf(lbl){
+  ensureLabelBoxes();
+  return boxByLabel.get(lbl);
+}
+function flyToBox(b, instant){
+  if (!b || b.isEmpty()) return false;
+  const c = b.getCenter(new V3());
+  const sz = b.getSize(new V3());
+  const big = Math.max(sz.x, sz.y, sz.z);
+  const dist = (big / 0.5) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  if (!isFinite(dir.x) || dir.length() < 0.1) dir.set(0.4, -0.9, 0.35).normalize();
+  camera.position.copy(c).addScaledVector(dir, Math.max(60, dist));
+  controls.target.copy(c);
+  camera.lookAt(c);
+  controls.update();
+  return true;
+}
+
+/* ==================== 诊断出口 ==================== */
+function makeInspect(tl){
+  const v3 = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
+  return {
+    frame: () => curFrame,
+    /* 原始帧数据（断言用：has_tips / arm / tip_len / arms …） */
+    frameData: (n) => frames[n == null ? curFrame : n] || null,
+    frameCount: () => frames.length,
+    mode: () => (WPF ? 'wpf' : 'studio'),
+    armAxes(){
+      const out = {};
+      for (const rig of ARM_LIST){
+        const rec = {xAxis: v3(rig.xAxis.position)};
+        if (rig.key === 'liha'){
+          rec.yAxes = rig.yAxes.map(g => v3(g.position));
+          rec.zAxes = rig.zAxes.map(g => v3(g.position));
+          // 统一口径：liha 也给出单数 yAxis / zAxis（= 通道 0），便于按臂对比
+          rec.yAxis = rec.yAxes[0];
+          rec.zAxis = rec.zAxes[0];
+          rec.tipMounts = rig.tipMounts.map(g => {
+            const w = new V3(); g.getWorldPosition(w); return v3(w);
+          });
+        } else {
+          rec.yAxis = rig.yAxis ? v3(rig.yAxis.position) : null;
+          rec.zAxis = rig.zAxis ? v3(rig.zAxis.position) : null;
+          if (rig.head){
+            const w = new V3(); rig.head.getWorldPosition(w); rec.headWorld = v3(w);
+          }
+          if (rig.gripperHead){
+            const w = new V3(); rig.gripperHead.getWorldPosition(w);
+            rec.gripperHeadWorld = v3(w);
+            rec.rAxis = [+rig.rAxis.rotation.x.toFixed(3), +rig.rAxis.rotation.y.toFixed(3),
+                         +rig.rAxis.rotation.z.toFixed(3)];
+            rec.fingers = [+rig.fingerLeft.position.y.toFixed(2), +rig.fingerRight.position.y.toFixed(2)];
+          }
+        }
+        rec.anchor = [rig.anchor.x, rig.anchor.y, rig.anchor.z];
+        out[rig.key] = rec;
+      }
+      return out;
+    },
+    /* 当前帧三条臂的吸头锚点世界坐标（直接读 frames[curFrame].arms，不做任何推导） */
+    armsPose(){
+      const f = frames[curFrame];
+      const A = f && f.arms;
+      const out = {};
+      for (const rig of ARM_LIST){
+        const v = A && A[rig.key];
+        out[rig.key] = v ? {x: +v.x.toFixed(3), y: +v.y.toFixed(3), z: +v.z.toFixed(3)} : null;
+      }
+      return out;
+    },
+    armsMode: () => armsMode,
+    opLabel: (op, labware) => opLabel(op, labware),
+    armGap: () => window.__armGap,
+    /* 夹爪指片实测几何（从真网格包围盒量，不是自报常量）：
+       只统计**伸到夹持高度**的指片本体（fingerRole），不含场景自带的爪头壳体件
+       （那些件 y ∈ [-1.6, 38.4]、z ∈ [-28.5, -7.2]，离板面还远，且相对爪头原点本身不对称）。
+       innerGap = 两指内侧间距；outerWidth = 指片外沿总宽，必须 ≤ 95mm 槽距。 */
+    gripperGeom(){
+      const rig = ARMS.get('cga');
+      if (!rig || !rig.fingers) return null;
+      const cW = new V3(); rig.gripperHead.getWorldPosition(cW);
+      // blade = 贴合板侧壁的指片本体（决定夹持间距）；all = 该侧所有指片部件（决定外沿宽度）
+      const acc = {left: {bladeInner: -Infinity, allOuter: Infinity, bladeT: 0},
+                   right: {bladeInner: Infinity, allOuter: -Infinity, bladeT: 0},
+                   scene: 0};
+      const box = new THREE.Box3();
+      for (const side of ['left', 'right']){
+        const grp = side === 'left' ? rig.fingerLeft : rig.fingerRight;
+        const a = acc[side];
+        grp.traverse(o => {
+          if (!o.isMesh) return;
+          const role = (o.userData && o.userData.fingerRole) || null;
+          box.setFromObject(o);
+          if (box.isEmpty()) return;
+          if (!role){ acc.scene++; return; }          // 场景自带爪头件：不参与指片口径
+          const lo = box.min.y - cW.y, hi = box.max.y - cW.y;
+          if (side === 'left') a.allOuter = Math.min(a.allOuter, lo);
+          else a.allOuter = Math.max(a.allOuter, hi);
+          if (role !== 'blade') return;
+          if (side === 'left') a.bladeInner = Math.max(a.bladeInner, hi);
+          else a.bladeInner = Math.min(a.bladeInner, lo);
+          a.bladeT = Math.max(a.bladeT, hi - lo);
+        });
+      }
+      const innerGap = acc.right.bladeInner - acc.left.bladeInner;
+      const outerWidth = acc.right.allOuter - acc.left.allOuter;
+      const open = FINGER_OPEN > 0 ? -(rig.fingerLeft.position.y / FINGER_OPEN) : 0;
+      // 槽距只约束"闭合（低位抓取）"时的外沿；张开发生在板已抬起之后
+      const closedOuter = outerWidth - 2 * Math.max(0, open) * FINGER_OPEN;
+      return {
+        open: +open.toFixed(3),
+        innerGap: +innerGap.toFixed(3),
+        outerWidth: +outerWidth.toFixed(3),
+        closedOuterWidth: +closedOuter.toFixed(3),
+        bladeThickness: +Math.max(acc.left.bladeT, acc.right.bladeT).toFixed(3),
+        sceneHeadParts: acc.scene,
+        fingerDrop: FINGER_DROP,
+        slotMM: SLOT_MM,
+        openTravel: +FINGER_OPEN.toFixed(3),
+        gripCenterY: +cW.y.toFixed(2),
+        withinSlot: closedOuter <= SLOT_MM + 1e-6,
+      };
+    },
+    /* 枪头架状态：总数 / 当前帧可见数 / 已被拔掉的格位（get_tips 之后；
+       drop_tips 目标是本架时（Set Tips Back）该帧之后算"已放回"） */
+    tipRacks(){
+      const out = [];
+      for (const rack of tipRacks){
+        const hiddenSet = new Set();
+        for (const t of rack.taken) if (curFrame >= t.fromFrame) for (const k of t.idx) hiddenSet.add(k);
+        for (const b of (rack.backs || [])) if (curFrame >= b.fromFrame) for (const k of b.idx) hiddenSet.delete(k);
+        const hidden = hiddenSet.size;
+        out.push({
+          label: rack.label, rows: rack.rows, cols: rack.cols,
+          total: rack.rows * rack.cols, visible: rack.rows * rack.cols - hidden,
+          taken: hidden, tipLen: rack.len,
+          takenCols: rack.taken.filter(t => curFrame >= t.fromFrame)
+                                 .map(t => ({col: t.col, n: t.n, from: t.fromFrame})),
+          backCols: (rack.backs || []).filter(b => curFrame >= b.fromFrame)
+                                 .map(b => ({col: b.col, n: b.n, from: b.fromFrame})),
+        });
+      }
+      return out;
+    },
+    tipsAttached(){
+      const rows = [];
+      for (const rig of ARM_LIST){
+        if (!rig.tips) continue;
+        for (let k = 0; k < rig.tips.list.length; k++){
+          const t = rig.tips.list[k];
+          if (!t.parent) continue;
+          const w = new V3(); t.getWorldPosition(w);
+          const liq = t.userData.liq;
+          rows.push({
+            arm: rig.key, channel: k, parent: t.parent.name,
+            tipWorldZ: +w.z.toFixed(2),
+            tipTipZ: +(w.z - rig.tips.len).toFixed(2),
+            liquidH: liq.visible ? +liq.userData.col.scale.z.toFixed(2) : 0,
+            liquidVisible: liq.visible,
+          });
+        }
+      }
+      return {count: rows.length, tips: rows};
+    },
+    wellLiquids(){
+      const out = {};
+      for (const p of liquidPlates){
+        const rows = [];
+        for (const w of p.wells){
+          if (w.vol > 0.05) rows.push({well: w.key, vol: +w.vol.toFixed(2), h: +w.h.toFixed(2)});
+        }
+        out[p.label] = {uid: p.uid, active: rows.length, wells: rows.slice(0, 16)};
+      }
+      return out;
+    },
+    plateParent(uid){
+      const rec = byUid.get(uid);
+      if (!rec) return null;
+      const w = new V3(); rec.group.getWorldPosition(w);
+      return {
+        uid, label: rec.label,
+        parent: rec.group.parent ? rec.group.parent.name : null,
+        localPos: [+rec.group.position.x.toFixed(3), +rec.group.position.y.toFixed(3),
+                   +rec.group.position.z.toFixed(3)],
+        world: v3(w),
+      };
+    },
+    plates(){
+      const out = [];
+      for (const [uid, rec] of byUid){
+        if (!rec.movable) continue;
+        const w = new V3(); rec.group.getWorldPosition(w);
+        out.push({uid, label: rec.label, parent: rec.group.parent ? rec.group.parent.name : null,
+                  world: v3(w)});
+      }
+      return out;
+    },
+    axes(){
+      const out = {};
+      for (const rig of ARM_LIST){
+        out[rig.key] = {x: v3(rig.xAxis.position)};
+        if (rig.key === 'liha') out[rig.key].y0 = v3(rig.yAxes[0].position);
+        else if (rig.yAxis) out[rig.key].y = v3(rig.yAxis.position);
+      }
+      return out;
+    },
+    labels(){ ensureLabelBoxes(); return [...boxByLabel.keys()]; },
+    /* ---- 新增契约的自证出口 ---- */
+    /* HUD 的「速度 / 加速度」读数（与 DOM 文本一致） */
+    hud(){
+      const f = frames[curFrame] || null;
+      const sp = document.getElementById('hudSpeed');
+      const ac = document.getElementById('hudAcc');
+      return {
+        frame: curFrame,
+        v: f && isFinite(+f.v) ? +f.v : null,
+        a: f && isFinite(+f.a) ? +f.a : null,
+        vmax: vMaxForFrame(curFrame, f),
+        axis: frameAxis[curFrame] || null,
+        speedText: sp ? sp.textContent : null,
+        accelText: ac ? ac.textContent : null,
+        motionSource: motionParams ? String(motionParams.source || '').slice(0, 160) : null,
+        motionProfile: motionParams ? motionParams.profile : null,
+        motionHidden: (document.getElementById('motionSrc') || {hidden: null}).hidden,
+      };
+    },
+    motionParams(){ return motionParams; },
+    /* 丢枪头事件表 + 当前掉落副本状态（断言用） */
+    tipFalls(){
+      return {
+        curFrame,
+        activeKey: tipFallKey,
+        count: tipFallCopies.length,
+        zs: tipFallCopies.map(c => +c.grp.position.z.toFixed(3)),
+        ys: tipFallCopies.map(c => +c.grp.position.y.toFixed(3)),
+        xs: tipFallCopies.map(c => +c.grp.position.x.toFixed(3)),
+        tipLens: tipFallCopies.map(c => c.len),
+        floorZ: tipFallCopies.length ? +tipFallCopies[0].floorZ.toFixed(3) : null,
+        liquidH: tipFallCopies.map(c => {
+          const liq = c.grp.userData && c.grp.userData.liq;
+          return liq && liq.visible ? +liq.userData.col.scale.z.toFixed(2) : 0;
+        }),
+        events: tipDropEvents.map(e => ({key: e.key, fd: e.fd, fs: e.fs, kind: e.kind,
+                                         labware: e.labware, uid: e.uid,
+                                         topZ: e.topZ, posZ: e.posZ, opZ: e.opZ})),
+        fallFrames: FALL_FRAMES, g: FALL_G,
+      };
+    },
+    /* 步骤跳转落点（右侧步骤面板） */
+    stepJumps(){
+      return stepSegs.map((s, k) => ({
+        i: k, op: s.ev && s.ev.op, labware: s.ev && s.ev.labware,
+        f0: s.rec ? s.rec.f0 : null, f1: s.rec ? s.rec.f1 : null,
+        endFrame: s.ev && s.ev.frame, start: s.start, end: s.end,
+        jump: (() => { try { return jumpFrameFor(s); } catch (e){ return null; } })(),
+      }));
+    },
+    tipOps(){ return (timeline && timeline.tip_ops) || []; },
+    sliderMax(){
+      const el = document.getElementById('tl');
+      return el ? +el.max : null;
+    },
+    camera(){ return {pos: v3(camera.position), target: v3(controls.target), fov: camera.fov, view: viewMode}; },
+    /* 作业特写取景自查（验收断言用）：相机位 / 目标 / 距离 / 主体盒 / 是否钻模 / LOS 结果 */
+    workCam(){
+      const pl = workPlan;
+      const inside = camInsideLabware(camera.position);
+      return {
+        frame: curFrame, view: viewMode,
+        pos: v3(camera.position), target: v3(controls.target),
+        dist: +camera.position.distanceTo(controls.target).toFixed(1),
+        planDist: pl ? +pl.dist.toFixed(1) : null,
+        box: (pl && pl.box && !pl.box.isEmpty()) ? [v3(pl.box.min), v3(pl.box.max)] : null,
+        az: pl ? +(pl.az * 180 / Math.PI).toFixed(1) : null,
+        el: pl ? +(pl.el * 180 / Math.PI).toFixed(1) : null,
+        blocked: pl ? !!pl.blocked : null,
+        rays: pl ? pl.rays : [],
+        plans: window.__workPlans || 0,
+        rayCount: window.__workRays || 0,
+        planMs: pl ? pl.ms : null,
+        deep: pl ? !!pl.deep : null,
+        insideLabware: inside,
+        labware: (curOwnRoot && curOwnRoot.name) || null,
+      };
+    },
+  };
+}
+
+/* ==================== 自检摘要 ==================== */
+function writeSelftest(){
+  const groups = [...ARMS.keys()];
+  const lights = {};
+  scene.traverse(o => { if (o.isLight) lights[o.type] = (lights[o.type] || 0) + 1; });
+  const summary = {
+    ok: true,
+    nodes: nodesCount,
+    tris: Math.round(trisCount),
+    meshes: meshSpecCount,
+    meshErrors: window.__meshErrors || 0,
+    arms: groups,
+    armsSplit: groups.filter(k => ARMS.get(k).split),
+    fingers: groups.filter(k => ARMS.get(k).fingers).length,
+    frames: frames.length,
+    framesMax: Math.max(0, frames.length - 1),
+    events: (timeline && timeline.events ? timeline.events.length : 0),
+    motionProfile: motionParams ? motionParams.profile : null,
+    motionSource: motionParams ? String(motionParams.source || '').slice(0, 80) : null,
+    tipDropEvents: tipDropEvents.length,
+    fallFrames: FALL_FRAMES,
+    fallG: FALL_G,
+    moves: (timeline && timeline.moves ? timeline.moves.length : 0),
+    labs: liquidPlates.length,
+    animated: (moves.length ? 'liha+mca96+cga' : (groups.join(','))),
+    frame: curFrame,
+    box: sceneBox.isEmpty() ? null : [sceneBox.min.toArray(), sceneBox.max.toArray()],
+    wpf: WPF,
+    toneMapping: renderer.toneMapping,
+    outputColorSpace: '' + renderer.outputColorSpace,
+    fovDeg: camera.fov,
+    fovHorizDeg: WPF ? HFOV_DEG : +(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect) * 180 / Math.PI).toFixed(2),
+    near: camera.near, far: camera.far,
+    lights,
+    shadowMap: renderer.shadowMap.enabled,
+    shadowType: renderer.shadowMap.type,
+    shadowCasters: shadowCasterCount,
+    shadowReceivers: shadowReceiverCount,
+    shadowCfg: shadowCfg,
+    contactShadows: window.__contactCount || 0,
+    shell: !!window.__shellLoaded,
+    creased: window.__creasedParts || 0,
+  };
+  let el = document.getElementById('selftest');
+  if (!el){
+    el = document.createElement('pre');
+    el.id = 'selftest';
+    el.style.display = 'none';
+    document.body.appendChild(el);
+  }
+  el.textContent = JSON.stringify(summary);
+  window.__selftest = summary;
+}
+let meshSpecCount = 0;
+
+/* ==================== 渲染循环 ==================== */
+let CAM_FROZEN = false;      // 诊断用：冻结相机（只让帧内容变），便于量"阴影稳定性"而不含相机缓动
+function animate(){
+  requestAnimationFrame(animate);
+  // 作业 / 跟随视角逐帧平滑跟踪（不依赖帧变化事件，拖动滑条也不会中途卡住）
+  if (!CAM_FROZEN){
+    if (workView && frames.length){
+      workCamera(workSnap);
+      workSnap = false;
+    }
+    else if (followMode && frames.length){
+      const f = frames[curFrame];
+      const t = new V3(f.tx, f.ty, (f.tz || 0) + 40);
+      controls.target.lerp(t, 0.1);
+      camera.lookAt(controls.target);
+    }
+    controls.update();
+  }
+  if (WPF) updateHeadlight();
+  renderer.render(scene, camera);
+}
+new ResizeObserver(() => {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  applyFov();
+}).observe(canvas);
+window.addEventListener('resize', () => {
+  renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+  applyFov();
+});
+
+main();
+</script>
+</body>
+</html>
+
+
+
