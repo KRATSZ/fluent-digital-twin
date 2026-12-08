@@ -11,11 +11,14 @@ Three independent probes:
     python probe/review_placement_order.py
 """
 import glob
+import os as _os  # 原厂路径：环境变量优先，缺省值与厂商默认安装位一致
+def _envpath(var, default):
+    return _os.environ.get(var) or default
 import json
 import os
 import xml.etree.ElementTree as ET
 
-ROOT = r'C:\ProgramData\Tecan\VisionX\DataBase\SystemSpecific\Worktable'
+ROOT = _envpath('FLUENT_WORKTABLE', _envpath('FLUENT_WORKTABLE', 'C:\\ProgramData\\Tecan\\VisionX\\DataBase\\SystemSpecific\\Worktable'))
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 

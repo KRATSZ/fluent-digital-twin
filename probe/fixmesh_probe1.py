@@ -8,6 +8,9 @@
   python fixmesh_probe1.py <guid> [<guid> ...]
 """
 import glob
+import os as _os  # 原厂路径：环境变量优先，缺省值与厂商默认安装位一致
+def _envpath(var, default):
+    return _os.environ.get(var) or default
 import json
 import os
 import sys
@@ -15,7 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import review_mesh_nrbf as NB
 
-MESH_DIR = r"C:\ProgramData\Tecan\VisionX\DataBase\SystemSpecific\Worktable\Meshes"
+MESH_DIR = _envpath('FLUENT_MESH_DB', _envpath('FLUENT_MESH_DB', 'C:\\ProgramData\\Tecan\\VisionX\\DataBase\\SystemSpecific\\Worktable\\Meshes'))
 
 
 def find(guid):

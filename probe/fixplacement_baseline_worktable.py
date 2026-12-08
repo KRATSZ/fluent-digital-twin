@@ -82,6 +82,9 @@ output under ``meta.auto_choice``.
 """
 
 from __future__ import annotations
+import os as _os  # 原厂路径：环境变量优先，缺省值与厂商默认安装位一致
+def _envpath(var, default):
+    return _os.environ.get(var) or default
 
 import datetime
 import glob
@@ -92,7 +95,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 NS = 'http://www.tecan.com/TSCC/VisionX/VX/DataStore/VxData'
-DEFAULT_ROOT = r'C:\ProgramData\Tecan\VisionX\DataBase\SystemSpecific\Worktable'
+DEFAULT_ROOT = _envpath('FLUENT_WORKTABLE', _envpath('FLUENT_WORKTABLE', 'C:\\ProgramData\\Tecan\\VisionX\\DataBase\\SystemSpecific\\Worktable'))
 ZERO_GUID = '00000000-0000-0000-0000-000000000000'
 
 # ----------------------------------------------------------------------------

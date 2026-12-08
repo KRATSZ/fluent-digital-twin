@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""验证「旧产物 D:\\RE\\mesh_clean3 是错的」这条指控 —— 只读比对，不改任何产物。
+"""验证「旧产物 <MESH_CLEAN_DIR> 是错的」这条指控 —— 只读比对，不改任何产物。
 
   python review_mesh_legacy.py
 
@@ -16,8 +16,8 @@ import sys
 
 import numpy as np
 
-LEGACY = r"D:\RE\mesh_clean3"
-ASSETS = r"D:\RE\fluentai-ot\assets\meshes"
+LEGACY = r"<MESH_CLEAN_DIR>"
+ASSETS = r"<repo>\assets\meshes"
 NAMES = ["600mlTrough", "100mL Trough", "300mL Trough", "PositionCarrier_Small2",
          "Carousel Left Std"]
 

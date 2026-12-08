@@ -24,7 +24,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 CMP_DIR = r"C:\ProgramData\Tecan\VisionX\DataBase\SystemSpecific\Worktable\Components"
-ASSETS = r"D:\RE\fluentai-ot\assets\meshes"
+ASSETS = r"<repo>\assets\meshes"
 TOL = 0.03
 
 

@@ -17,7 +17,7 @@ sys.path.insert(0, HERE)
 import review_mesh_x3d as RX      # noqa: E402  审查员独立实现（只读）
 
 META_DIR = RX.META_DIR
-MANIFEST = r"D:\RE\fluentai-ot\assets\modules\_manifest.json"
+MANIFEST = r"<repo>\assets\modules\_manifest.json"
 
 
 def main(argv):

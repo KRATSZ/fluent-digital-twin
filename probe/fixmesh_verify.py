@@ -2,7 +2,7 @@
 """fixmesh_verify —— 一次跑完 P0/P1 全部验收项，打印可直接贴进报告的实测数字。
 
 用法:
-  cd D:\\RE\\fluentai-ot\\probe
+  cd <repo>/probe\\probe
   python fixmesh_verify.py
 
 覆盖：
@@ -15,6 +15,9 @@
   汇总  317 件聚合 + 11 个 x3d 模块
 """
 from __future__ import annotations
+import os as _os  # 原厂路径：环境变量优先，缺省值与厂商默认安装位一致
+def _envpath(var, default):
+    return _os.environ.get(var) or default
 
 import glob
 import json
@@ -31,7 +34,7 @@ sys.path.insert(0, os.path.join(ROOT, "servers", "fluent-mcp"))
 import review_mesh_nrbf as NB          # noqa: E402  审查员独立解码器（只读）
 from core import xmsh                  # noqa: E402  被验收的实现
 
-MESH_SRC = r"C:\ProgramData\Tecan\VisionX\DataBase\SystemSpecific\Worktable\Meshes"
+MESH_SRC = _envpath('FLUENT_MESH_DB', _envpath('FLUENT_MESH_DB', 'C:\\ProgramData\\Tecan\\VisionX\\DataBase\\SystemSpecific\\Worktable\\Meshes'))
 MESH_OUT = os.path.join(ROOT, "assets", "meshes")
 MOD_OUT = os.path.join(ROOT, "assets", "modules")
 

@@ -16,6 +16,9 @@
   python fixmesh_compare.py <guid> [...]
 """
 from __future__ import annotations
+import os as _os  # 原厂路径：环境变量优先，缺省值与厂商默认安装位一致
+def _envpath(var, default):
+    return _os.environ.get(var) or default
 
 import glob
 import json
@@ -29,8 +32,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import review_mesh_nrbf as NB          # noqa: E402  审查员的独立实现（只读、不改）
 
-MESH_SRC = r"C:\ProgramData\Tecan\VisionX\DataBase\SystemSpecific\Worktable\Meshes"
-ASSETS = r"D:\RE\fluentai-ot\assets\meshes"
+MESH_SRC = _envpath('FLUENT_MESH_DB', _envpath('FLUENT_MESH_DB', 'C:\\ProgramData\\Tecan\\VisionX\\DataBase\\SystemSpecific\\Worktable\\Meshes'))
+ASSETS = r"<repo>\assets\meshes"
 THRESHOLD = 3.0                        # 单位阈值（与被审实现一致，便于比 bbox）
 UV_FILES = ["34d75692-f67b-4f9b-82d1-8bc9cfa2f2c6",   # 30187789part_  (textureCoords 陷阱)
             "f8660fb6-4e58-4309-b95c-598c7612936c"]   # 502863648_x3d  (同上)

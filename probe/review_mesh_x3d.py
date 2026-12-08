@@ -11,6 +11,9 @@
 """
 
 from __future__ import annotations
+import os as _os  # 原厂路径：环境变量优先，缺省值与厂商默认安装位一致
+def _envpath(var, default):
+    return _os.environ.get(var) or default
 
 import glob
 import json
@@ -20,8 +23,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 from collections import Counter
 
-META_DIR = r"C:\Program Files (x86)\Common Files\Tecan\Core\Recent\Data\meta"
-MOD_ASSETS = r"D:\RE\fluentai-ot\assets\modules"
+META_DIR = _envpath('FLUENT_META', _envpath('FLUENT_META', 'C:\\Program Files (x86)\\Common Files\\Tecan\\Core\\Recent\\Data\\meta'))
+MOD_ASSETS = r"<repo>\assets\modules"
 AXES = ("X_AXIS", "Y_AXIS", "Z_AXIS", "HEAD")
 GEOM_TAGS = ("IndexedFaceSet", "IndexedTriangleSet", "IndexedTriangleFanSet",
              "IndexedTriangleStripSet", "TriangleSet", "TriangleFanSet",

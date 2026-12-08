@@ -9,6 +9,9 @@
 """
 
 from __future__ import annotations
+import os as _os  # 原厂路径：环境变量优先，缺省值与厂商默认安装位一致
+def _envpath(var, default):
+    return _os.environ.get(var) or default
 
 import glob
 import json
@@ -24,8 +27,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import review_mesh_nrbf as NB       # noqa: E402
 
-MESH_SRC = r"C:\ProgramData\Tecan\VisionX\DataBase\SystemSpecific\Worktable\Meshes"
-ASSETS = r"D:\RE\fluentai-ot\assets\meshes"
+MESH_SRC = _envpath('FLUENT_MESH_DB', _envpath('FLUENT_MESH_DB', 'C:\\ProgramData\\Tecan\\VisionX\\DataBase\\SystemSpecific\\Worktable\\Meshes'))
+ASSETS = r"<repo>\assets\meshes"
 THRESHOLD = 3.0                     # 作者的单位阈值（审查对象）
 
 DESIGNATED = ["0b4f4340-55a1-4896-aeb1-e192ef755910"]   # 1080 机架

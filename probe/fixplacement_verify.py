@@ -34,13 +34,15 @@ BASE = load('fixplacement_baseline_worktable',
 CUR = load('fixplacement_current_worktable',
            os.path.join(ROOT, 'servers', 'fluent-mcp', 'core', 'worktable.py'))
 
+# 原厂工作区目录：环境变量优先，缺省值与厂商默认安装位一致（默认值不是"必须的路径"，
+# 只是让这条历史探针在本机可复现）
+WT_DIR = _envpath('FLUENT_WORKTABLE',
+                  'C:\\ProgramData\\Tecan\\VisionX\\DataBase\\SystemSpecific\\Worktable')
+
 PRODUCTS = (
-    ('wt_tree', 'C:\\ProgramData\\Tecan\\VisionX\\DataBase\\SystemSpecific\\Worktable'
-                '\\Workspaces\\00000001-4321-aaaa-ffff-000000000000.xwsp'),
-    ('wt_full', 'C:\\ProgramData\\Tecan\\VisionX\\DataBase\\SystemSpecific\\Worktable'
-                '\\Workspaces\\5508f783-2f47-4d9d-b4f0-d8b1d8604c3f.xwsp'),
-    ('wt_gv', 'C:\\ProgramData\\Tecan\\VisionX\\DataBase\\SystemSpecific\\Worktable'
-              '\\Workspaces\\4094aecb-2036-4666-980d-f795c90044c5.xwsp'),
+    ('wt_tree', os.path.join(WT_DIR, 'Workspaces', '00000001-4321-aaaa-ffff-000000000000.xwsp')),
+    ('wt_full', os.path.join(WT_DIR, 'Workspaces', '5508f783-2f47-4d9d-b4f0-d8b1d8604c3f.xwsp')),
+    ('wt_gv', os.path.join(WT_DIR, 'Workspaces', '4094aecb-2036-4666-980d-f795c90044c5.xwsp')),
 )
 
 

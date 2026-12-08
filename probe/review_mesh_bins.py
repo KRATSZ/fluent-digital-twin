@@ -17,7 +17,7 @@ import tempfile
 
 import numpy as np
 
-ASSETS = r"D:\RE\fluentai-ot\assets\meshes"
+ASSETS = r"<repo>\assets\meshes"
 MAGIC = 0x4D455348
 
 
