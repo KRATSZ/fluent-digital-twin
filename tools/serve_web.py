@@ -52,8 +52,27 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if args:
         port = int(args[0])
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
-    handler.log_message = lambda *a, **k: None
+    scene0, _why0 = pick_scene()
+    tl0 = scene0.replace('scene_', 'timeline_')
+    entry = "/web/viewer.html?scene=../%s" % scene0
+    if os.path.exists(os.path.join(ROOT, tl0)):
+        entry += "&timeline=../%s" % tl0
+
+    class _RootRedirect(http.server.SimpleHTTPRequestHandler):
+        """根路径直接进查看器：新 clone 的仓库 out/ 是空的，给目录列表等于给白屏。"""
+
+        def do_GET(self):                                     # noqa: N802
+            if self.path in ('/', '/index.html'):
+                self.send_response(302)
+                self.send_header('Location', entry)
+                self.end_headers()
+                return
+            super().do_GET()
+
+        def log_message(self, *a, **k):
+            return
+
+    handler = functools.partial(_RootRedirect, directory=ROOT)
     # 必须是多线程：一个场景要拉 1900+ 个网格文件，单线程 TCPServer 会把请求全排队，
     # 浏览器侧并发取就会超时（表现为 selftest 里 meshErrors>0 的偶发失败）
     class _Server(socketserver.ThreadingTCPServer):
