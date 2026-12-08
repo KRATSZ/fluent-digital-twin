@@ -104,7 +104,7 @@ python demo.py --spec my.json
   "mcpServers": {
     "labscriptai-fluent": {
       "command": "python",
-      "args": ["D:\\RE\\fluentai-ot\\servers\\fluent-mcp\\mcp_server.py"]
+      "args": ["<本仓库绝对路径>\\servers\\fluent-mcp\\mcp_server.py"]
     }
   }
 }
