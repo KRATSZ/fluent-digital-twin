@@ -36,13 +36,34 @@ python tools/one_shot.py "源板每孔 300 µL，从 QC_96 Well Flat 取 100 µL
 
 Windows 把 `export` 换成 `$env:`。提取不到原厂数据时，相关门禁会**报"缺失"而不是崩**，提示里直接写着该设哪个变量。
 
+## 一句中文操作 FluentControl（桥接层）
+
+这一层需要本机安装 FluentControl，并在你自己的安装里建好一个带 `Load Worklist` +
+`Execute Worklist` 的载体方法。原厂数据、工作区 JSON 和方法模板不随仓库分发。
+当前只在 FluentControl 3.7.12 的仿真模式里验证过，真机尚未验收。
+
+1. 按 [03_template_method_setup.md](docs/03_template_method_setup.md) 建一次载体方法，再按
+   [43_real_instrument_onboarding.md](docs/43_real_instrument_onboarding.md) 核对真机设置。
+2. 导出你的工作区 JSON，复制 `tools/fluent_bridge/profiles.example.json` 为
+   `profiles.local.json`，填写 `deck` 和 `method`。
+3. 运行：
+
+```powershell
+python tools\fluent_run.py "从 YOUR_SOURCE[001] 取 25 µL 到 YOUR_DEST[001] 的 A1，1 通道" --profile my_fluent
+python tools\fluent_run.py "..." --profile my_fluent --dry-run
+python tools\fluent_run.py "..." --profile my_fluent --mode real
+```
+
+仿真模式会按需自动启动 FluentControl，结束后回到 EditMode；真机模式要求软件已经启动并切到 real。
+每次运行在 `out/fluent_bridge/<时间戳>/` 留下审计和证据。配置、流程和自检命令见
+[42_sim_control_bridge.md](docs/42_sim_control_bridge.md)。
+
 ## 能做什么，不能做什么
 
 **能做**：台面摆位（独立解析器复算 446 节点，偏差 5.7e-14 mm）· 317 件耗材几何 · 三臂四轴嵌套 · 真机梯形加减速（`system.config` 的 `MaxSpeed`/`MaxAcceleration`）· 逐孔液面（`.xcmp` 的 `CavityShapes` 二分反解）· 混匀/洗针/搬板/丢头 · 两套 `.gwl` 方言读写 · MuJoCo 逐帧碰撞门禁（`penetration = 0`）。
 
 **不能做 / 不确定**（详见 [README 诚实清单](docs/22_status_snapshot.md)）：
 
-- `.gwl` 与 6 份基准逐字段对齐，但**还没在 GUI 里真正 Load 跑过一次**
 - 三臂静止姿态 X 推不出来（四条路都试过并留档），现在是占位参数
 - 面板相机未标定
 - 本台面**没有 96 位丢头工位**（96 头包络 109.6×73.6 塞不进 30×75 槽口），动画如实停在槽口
@@ -52,7 +73,7 @@ Windows 把 `export` 换成 `$env:`。提取不到原厂数据时，相关门禁
 ## 验证
 
 ```bash
-python tools/run_all.py     # 46 项总门禁
+python tools/run_all.py     # 47 项总门禁
 ```
 
 含 MuJoCo 穿模、三臂速度限值（每轴 `|Δ|×fps/v_max ≤ 1.05`）、GWL 逐字段、型号判定 43/43、浏览器断言。
@@ -62,11 +83,12 @@ python tools/run_all.py     # 46 项总门禁
 ```
 servers/fluent-mcp/core/   数据层与语义层（worktable / xmsh / x3d / nl / expand / stage / worklist）
 tools/                     命令行、资源提取、全部回归门禁
+tools/fluent_bridge/       一句中文操作 FluentControl 的桥接层
 web/viewer.html            单文件 three.js 查看器
 media/                     演示视频
 assets/                    原厂数据落点（不随仓库分发）
 probe/                     逆向现场：探针与发现（含被证否的结论）
-docs/                      45 篇设计与实测记录
+docs/                      47 篇设计与实测记录
 ```
 
 ## 文档
@@ -76,11 +98,12 @@ docs/                      45 篇设计与实测记录
 | 交接与全局 | [docs/HANDOFF.md](docs/HANDOFF.md) · [docs/22_status_snapshot.md](docs/22_status_snapshot.md) |
 | 数据怎么解出来的 | [docs/01_architecture.md](docs/01_architecture.md) · [docs/37](docs/37_mujoco_collision_arm_dispatch.md) · [docs/40](docs/40_arm_dispatch_concurrent.md) |
 | 自然语言与 GWL | [docs/09_nl2gwl.md](docs/09_nl2gwl.md) · [docs/18_gwl_dialects.md](docs/18_gwl_dialects.md) |
+| FluentControl 桥接与真机接入 | [docs/42](docs/42_sim_control_bridge.md) · [docs/43](docs/43_real_instrument_onboarding.md) |
 | 动画与运动学 | [docs/08_stage_timeline.md](docs/08_stage_timeline.md) · [docs/39_model_fidelity.md](docs/39_model_fidelity.md) |
 | 全部索引 | [docs/INDEX.md](docs/INDEX.md) · [probe/INDEX.md](probe/INDEX.md) |
 
 ## 授权
 
-不提供开源许可证，默认保留所有权利。引用或复用请先开 issue。
+MIT License，见 [LICENSE](LICENSE)。
 
-第三方：three.js (MIT) · pyTecanFluent 参考资产 (MIT，见 `tests/fixtures/vendor_refs/LICENSE.txt`)。
+第三方组件和参考资产见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

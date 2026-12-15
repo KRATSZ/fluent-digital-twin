@@ -17,6 +17,9 @@ out/
 MUJOCO_LOG.TXT
 *.log
 
+# ---- 本机 FluentControl 桥接配置（每个人环境不同，不进版本库）----
+tools/fluent_bridge/profiles.local.json
+
 # ---- Tecan 原厂数据（从 FluentControl 安装解出，禁止再分发；用 tools\extract_assets.py 本地提取）----
 assets/meshes/
 assets/modules/

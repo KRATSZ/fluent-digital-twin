@@ -68,6 +68,8 @@
 | `21_entry_unification.md` | `core/pipeline.py` 成为唯一入口，旧动画退役 |
 | `02_quickstart.md` | 早期上手步骤（命令以 `README.md` 为准） |
 | `03_template_method_setup.md` | 在软件里建 Worklist 模板 |
+| `42_sim_control_bridge.md` | 一句中文操作 FluentControl 的桥接层：profile、证据和自检 |
+| `43_real_instrument_onboarding.md` | 真机接入清单：载体、台面 JSON、real 模式与最小实跑 |
 
 ---
 

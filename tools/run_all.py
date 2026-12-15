@@ -149,6 +149,7 @@ def main():
 
         ('浏览器端（无头 Edge 断言）', [PY, 'tools/test_viewer.py']),
         ('一站式入口（一句话出全套产物）', [PY, 'tools/test_one_shot.py']),
+        ('FluentControl 桥接离线自检', [PY, 'tools/test_fluent_bridge.py']),
         # 顺序很重要：这个文件由上面那条用例产生；以前它排在前面，靠 out/ 里的**残留文件**才"通过"
         ('GWL 语法（按解析器报错文案）', [PY, 'tools/check_gwl_grammar.py',
                                           'out/_smoke_oneshot_index.gwl']),
